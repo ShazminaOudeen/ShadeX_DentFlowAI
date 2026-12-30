@@ -59,6 +59,32 @@ const config: Config = {
             border: "var(--neutral-border)",
           },
         },
+
+        // Screen 4 handout-only palette (leaves shared clinical tokens untouched)
+        handout: {
+          teal: {
+            DEFAULT: "var(--handout-teal)",
+            hover: "var(--handout-teal-hover)",
+            dark: "var(--handout-teal-dark)",
+            soft: "var(--handout-teal-soft)",
+          },
+          whatsapp: {
+            DEFAULT: "var(--handout-whatsapp)",
+            hover: "var(--handout-whatsapp-hover)",
+            soft: "var(--handout-whatsapp-soft)",
+            border: "var(--handout-whatsapp-border)",
+            ink: "var(--handout-whatsapp-ink)",
+          },
+          sky: {
+            DEFAULT: "var(--handout-sky)",
+            soft: "var(--handout-sky-soft)",
+            border: "var(--handout-sky-border)",
+          },
+          frame: "var(--handout-frame)",
+          priority: "var(--handout-priority)",
+          restorative: "var(--handout-restorative)",
+          preventive: "var(--handout-preventive)",
+        },
       },
       fontFamily: {
         sans: [

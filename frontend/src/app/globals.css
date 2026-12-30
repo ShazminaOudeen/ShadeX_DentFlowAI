@@ -36,6 +36,24 @@
   --neutral-text: #334155;
   --neutral-bg: #f1f5f9;
   --neutral-border: #cbd5e1;
+
+  /* Handout-only tokens (Screen 4 Figma spec — shared tokens untouched) */
+  --handout-teal: #0f766e;
+  --handout-teal-hover: #0d655e;
+  --handout-teal-dark: #115e59;
+  --handout-teal-soft: #f0fdfa;
+  --handout-whatsapp: #059669;
+  --handout-whatsapp-hover: #047857;
+  --handout-whatsapp-soft: #ecfdf5;
+  --handout-whatsapp-border: #d1fae5;
+  --handout-whatsapp-ink: #064e3b;
+  --handout-sky: #0284c7;
+  --handout-sky-soft: #f0f9ff;
+  --handout-sky-border: #7dd3fc;
+  --handout-frame: #c7d2fe;
+  --handout-priority: #ea580c;
+  --handout-restorative: #dc2626;
+  --handout-preventive: #0891b2;
 }
 
 @layer base {
@@ -105,5 +123,14 @@
 
   .no-print {
     display: none !important;
+  }
+
+  .print-handout-sheet {
+    box-shadow: none !important;
+    border: 1px solid #e2e8f0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    break-inside: avoid;
   }
 }
