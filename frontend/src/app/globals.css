@@ -3,6 +3,11 @@
 @tailwind utilities;
 
 :root {
+  /* Fonts (loaded via Google Fonts <link> in layout.tsx) */
+  --font-inter: "Inter";
+  --font-sinhala: "Noto Sans Sinhala";
+  --font-tamil: "Noto Sans Tamil";
+
   /* Core surfaces & borders */
   --canvas: #f8fafc;
   --surface: #ffffff;
@@ -57,7 +62,6 @@
 }
 
 @layer base {
-
   html,
   body {
     background-color: var(--canvas);
@@ -74,7 +78,6 @@
 }
 
 @layer components {
-
   /* Flat clinical buttons (6px radius, 44px touch target) */
   .btn-primary {
     @apply inline-flex min-h-touch items-center justify-center gap-2 rounded-md bg-brand px-4 text-sm font-medium text-white transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50;
@@ -94,7 +97,6 @@
 }
 
 @layer utilities {
-
   /* Always use on FDI tooth numbers and LKR amounts */
   .clinical-num {
     font-variant-numeric: tabular-nums;

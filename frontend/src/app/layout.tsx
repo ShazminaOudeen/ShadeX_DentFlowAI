@@ -1,26 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Noto_Sans_Sinhala, Noto_Sans_Tamil } from "next/font/google";
 import "./globals.css";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const notoSinhala = Noto_Sans_Sinhala({
-  subsets: ["sinhala", "latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-sinhala",
-  display: "swap",
-});
-
-const notoTamil = Noto_Sans_Tamil({
-  subsets: ["tamil", "latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-tamil",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "DentFlow AI — Voice-to-FDI Charting & Patient Quotes",
@@ -34,10 +13,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${inter.variable} ${notoSinhala.variable} ${notoTamil.variable}`}
-    >
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body className="min-h-screen antialiased">{children}</body>
     </html>
   );

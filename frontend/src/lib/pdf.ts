@@ -35,6 +35,15 @@ export async function downloadHandoutA4Pdf(
   lang: LanguageCode
 ): Promise<PdfSavedInfo> {
   if (typeof document !== "undefined" && "fonts" in document) {
+    // Explicitly trigger Unicode subset loading for Google Fonts <link> stylesheet
+    await Promise.allSettled([
+      document.fonts.load('400 14px "Inter"'),
+      document.fonts.load('700 14px "Inter"'),
+      document.fonts.load('400 14px "Noto Sans Sinhala"', "සිංහල"),
+      document.fonts.load('700 14px "Noto Sans Sinhala"', "සිංහල"),
+      document.fonts.load('400 14px "Noto Sans Tamil"', "தமிழ்"),
+      document.fonts.load('700 14px "Noto Sans Tamil"', "தமிழ்"),
+    ]);
     await document.fonts.ready;
   }
 
@@ -65,6 +74,8 @@ export async function downloadHandoutA4Pdf(
         clonedTarget.style.width = `${targetDesktopWidth}px`;
         clonedTarget.style.maxWidth = "none";
         clonedTarget.style.boxShadow = "none";
+        clonedTarget.style.fontFamily =
+          '"Inter", "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif';
       }
     },
   });
