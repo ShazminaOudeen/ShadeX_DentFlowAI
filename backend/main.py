@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import fees, queue, voice
+from app.api.v1 import fees, followups, queue, voice
 from app.core.config import settings
 from app.core.db import db
 
@@ -41,12 +41,12 @@ def health():
     }
 
 
-# Module M1 & M2 routers
+# Module M1, M2 & M6 routers
 app.include_router(queue.router, prefix="/api/v1")
 app.include_router(fees.router, prefix="/api/v1")
 app.include_router(voice.router, prefix="/api/v1")
+app.include_router(followups.router, prefix="/api/v1")
 
-# Upcoming routers (M4, M6):
-# from app.api.v1 import quotes, followups
+# Upcoming router (M4):
+# from app.api.v1 import quotes
 # app.include_router(quotes.router, prefix="/api/v1")
-# app.include_router(followups.router, prefix="/api/v1")

@@ -3,6 +3,7 @@ from pydantic import BaseModel, Field, field_validator
 
 LanguageCode = Literal["en", "si", "ta"]
 PatientStatus = Literal["waiting", "in_chair", "completed"]
+FollowUpStatus = Literal["advised", "scheduled", "completed"]
 VisitStage = Literal[1, 2, 3]
 
 VALID_FDI_TEETH: frozenset[int] = frozenset(
@@ -88,3 +89,51 @@ class SampleVoiceClip(BaseModel):
     description: str
     expected_low_confidence: bool
     transcript: str
+
+
+class FollowUpUpdate(BaseModel):
+    status: FollowUpStatus | None = None
+    next_visit_label: str | None = Field(default=None, max_length=200)
+    last_reminded_at: str | None = Field(default=None, max_length=64)
+    mark_reminded: bool = False
+
+
+class FollowUpOut(BaseModel):
+    id: str
+    patient_id: str
+    quote_id: str
+    status: FollowUpStatus
+    next_visit_label: str
+    last_reminded_at: str | None = None
+    # Enriched fields for Screen 5 (/follow-up) UI
+    patient_name: str | None = None
+    patient_phone: str | None = None
+    preferred_lang: LanguageCode | None = None
+    allergy_note: str | None = None
+    chair_id: str | None = None
+    total_lkr: int = 0
+    visit1_lkr: int = 0
+    visit2_lkr: int = 0
+    visit3_lkr: int = 0
+    installment_split: bool = False
+    is_multi_visit: bool = False
+    procedure_summary: str = ""
+    elapsed_seconds: int | None = None
+
+
+class FollowUpStatusCounts(BaseModel):
+    all: int = 0
+    advised: int = 0
+    scheduled: int = 0
+    completed: int = 0
+
+
+class FollowUpSummaryOut(BaseModel):
+    active_multi_visit_plans: int = 0
+    active_total_plans: int = 0
+    avg_charting_seconds: float | None = None
+    baseline_manual_seconds: int = 120
+    avg_time_saved_seconds: float | None = None
+    multi_visit_lkr_pipeline: int = 0
+    remaining_visits_lkr: int = 0
+    counts: FollowUpStatusCounts = Field(default_factory=FollowUpStatusCounts)
