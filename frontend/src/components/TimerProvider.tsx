@@ -93,14 +93,21 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
 
   // Hydrate after mount so SSR and initial client render match.
+  // Clear abandoned timers older than 30 min so stale tabs never pollute KPI averages.
   useEffect(() => {
     const saved = readPersistedTimer();
     if (saved.startedAtMs !== null && !saved.isStopped) {
-      setState({
-        startedAtMs: saved.startedAtMs,
-        elapsedSeconds: computeElapsed(saved.startedAtMs),
-        isStopped: false,
-      });
+      const elapsed = computeElapsed(saved.startedAtMs);
+      if (elapsed > 1800) {
+        writePersistedTimer(EMPTY_PERSISTED);
+        setState(EMPTY_PERSISTED);
+      } else {
+        setState({
+          startedAtMs: saved.startedAtMs,
+          elapsedSeconds: elapsed,
+          isStopped: false,
+        });
+      }
     } else {
       setState(saved);
     }

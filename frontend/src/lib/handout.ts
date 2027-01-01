@@ -618,10 +618,8 @@ const WEEKDAYS_SHORT = [
 ] as const;
 
 export function formatHandoutDates(isoTimestamp: string | null): HandoutDates {
-  const parsed = isoTimestamp ? new Date(isoTimestamp) : new Date("2026-12-29T09:21:00Z");
-  const base = Number.isNaN(parsed.getTime())
-    ? new Date("2026-12-29T09:21:00Z")
-    : parsed;
+  const parsed = isoTimestamp ? new Date(isoTimestamp) : new Date();
+  const base = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
 
   const visit2 = new Date(base.getTime() + 7 * 24 * 60 * 60 * 1000);
   const reminder = new Date(base.getTime() + 6 * 24 * 60 * 60 * 1000);

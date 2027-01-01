@@ -11,29 +11,13 @@ import {
   Stethoscope,
   UserRound,
 } from "lucide-react";
+import { BrandMark, ToothMark } from "@/components/BrandMark";
 import {
   CLINIC_CHAIRS,
   loadClinicSession,
   saveClinicSession,
 } from "@/lib/clinicState";
 import type { UserRole } from "@/lib/types";
-
-function ToothMark({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M12 5.5c-1.5-1.5-4.5-2-6.2-.2C4.2 7 4.4 10 5.3 12.6c.8 2.4 1.2 6.4 2.8 6.4 1.2 0 1.4-2.8 2.4-4.2.5-.7 2.5-.7 3 0 1 1.4 1.2 4.2 2.4 4.2 1.6 0 2-4 2.8-6.4.9-2.6 1.1-5.6-.5-7.3-1.7-1.8-4.7-1.3-6.2.2Z" />
-    </svg>
-  );
-}
 
 export default function LaunchPage() {
   const router = useRouter();
@@ -63,9 +47,7 @@ export default function LaunchPage() {
       <aside className="flex flex-col justify-between bg-brand px-8 py-10 text-white lg:px-10 lg:py-12">
         <div>
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-md border border-white/25 bg-white/10">
-              <ToothMark className="h-5 w-5 text-white" />
-            </div>
+            <BrandMark size="md" inverted />
             <div>
               <p className="text-base font-semibold tracking-tight leading-tight">
                 DentFlow AI

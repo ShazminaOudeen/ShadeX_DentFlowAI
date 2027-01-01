@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Clock, MapPin } from "lucide-react";
+import { BrandMark } from "@/components/BrandMark";
 import { useChairsideTimer } from "@/components/TimerProvider";
 
 interface AppShellProps {
@@ -71,10 +72,7 @@ export function AppShell({
               href="/"
               className="flex min-h-touch items-center gap-2 rounded-md px-1 text-sm font-semibold tracking-tight text-ink-primary hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
             >
-              <span
-                className="inline-block h-2.5 w-2.5 rounded-sm bg-brand"
-                aria-hidden="true"
-              />
+              <BrandMark size="sm" />
               <span className="truncate">{clinicName}</span>
             </Link>
 
