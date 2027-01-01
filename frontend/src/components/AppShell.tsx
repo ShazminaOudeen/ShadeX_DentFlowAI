@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Clock, MapPin } from "lucide-react";
+import { useChairsideTimer } from "@/components/TimerProvider";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -23,11 +24,17 @@ export function AppShell({
   clinicName = "DentFlow AI",
   chairLabel = "Chair 01",
   patientId = "p_001",
-  timerSeconds = null,
-  timerStopped = false,
+  timerSeconds,
+  timerStopped,
   hideNavTabs = false,
 }: AppShellProps) {
   const pathname = usePathname();
+  const timer = useChairsideTimer();
+
+  const resolvedSeconds =
+    timerSeconds !== undefined ? timerSeconds : timer.elapsedSeconds;
+  const resolvedStopped =
+    timerStopped !== undefined ? timerStopped : timer.isStopped;
 
   const navItems = [
     { label: "Queue", href: "/queue", match: "/queue" },
@@ -37,21 +44,21 @@ export function AppShell({
     { label: "Follow-Up", href: "/follow-up", match: "/follow-up" },
   ];
 
-  const hasElapsed = typeof timerSeconds === "number" && timerSeconds >= 0;
-  const overTarget = hasElapsed && timerSeconds > 90;
+  const hasElapsed = typeof resolvedSeconds === "number" && resolvedSeconds >= 0;
+  const overTarget = hasElapsed && resolvedSeconds > 90;
 
   const timerTone = overTarget
     ? "bg-clinical-rct-bg text-clinical-rct-text border-clinical-rct-border"
-    : timerStopped && hasElapsed
+    : resolvedStopped && hasElapsed
       ? "bg-clinical-scl-bg text-clinical-scl-text border-clinical-scl-border"
       : hasElapsed
         ? "bg-brand-soft text-brand border-brand/20"
         : "bg-muted-surface text-ink-secondary border-border";
 
   const timerLabel = hasElapsed
-    ? timerStopped
-      ? `${timerSeconds}s done`
-      : `${timerSeconds}s / 90s`
+    ? resolvedStopped
+      ? `${resolvedSeconds}s done`
+      : `${resolvedSeconds}s / 90s`
     : "≤90s";
 
   return (
