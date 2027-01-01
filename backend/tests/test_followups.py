@@ -105,3 +105,14 @@ def test_patch_followup_empty_body_returns_400():
 def test_patch_followup_missing_returns_404():
     res = client.patch("/api/v1/follow-ups/fu_missing", json={"status": "completed"})
     assert res.status_code == 404
+
+
+def test_invalid_status_returns_422():
+    bad_query = client.get("/api/v1/follow-ups?status=invalid_status")
+    assert bad_query.status_code == 422
+
+    bad_patch = client.patch(
+        "/api/v1/follow-ups/fu_001",
+        json={"status": "invalid_status"},
+    )
+    assert bad_patch.status_code == 422
