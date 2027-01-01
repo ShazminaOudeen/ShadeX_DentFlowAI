@@ -75,7 +75,7 @@ class VoiceParseRequest(BaseModel):
 
 
 class VoiceParseResponse(BaseModel):
-    engine: Literal["gemini-flash", "regex-fallback"]
+    engine: Literal["gemini-flash", "groq-llm", "regex-fallback"]
     low_confidence: bool
     transcript: str = ""
     message: str | None = None

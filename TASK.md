@@ -65,13 +65,13 @@ Create your branch from `main` — never push unfinished work directly to `main`
 - [x] **M2.5** Return `low_confidence: true` when any confidence `< 0.75` or tooth cannot be mapped
 - [x] **M2.6** Bundle 3 preloaded sample transcripts (`sample_clips.json` + `GET /api/v1/voice/samples`: RCT + Crown, Scaling & Filling, Low-Confidence Ambiguous Input)
 
-### M3 — Launch, Queue & Interactive 32-Tooth FDI Chart (Screens 0–2C) | Owner: `____________`
-- [ ] **M3.1** Screen 0 (`/`): Passwordless chair selector (`Chair 01 / 02`), Dentist vs. Receptionist toggle, `"Enter Clinic Workspace"` & `"Jump to Voice Demo"` CTAs
-- [ ] **M3.2** Screen 1A–1D (`/queue`): Status tabs (`All`, `In Chair`, `Waiting`, `Completed`), EN/SI/TA badges, search bar & allergy pill (`Allergy: Penicillin`)
-- [ ] **M3.3** `+ Quick Walk-In` modal calling `POST /api/v1/queue`
-- [ ] **M3.4** Interactive 32-Tooth FDI Odontogram (`Odontogram32.tsx`): Upper `18–11 | 21–28`, Lower `48–41 | 31–38`, `≥44px` touch targets, color + text code (`CAR`, `RCT`, `CRN`, `SCL`)
-- [ ] **M3.5** Browser Web Speech API mic capture (Ready → Listening → Mapped) + `"Play Sample Voice Note"` button
-- [ ] **M3.6** Yellow Low-Confidence Recovery Banner (`Re-speak` / `Tap Tooth to Fix Manually`) + live LKR total strip & timer start
+### M3 — Launch, Queue & Interactive 32-Tooth FDI Chart (Screens 0–2C) | Owner: `Shazmina`
+- [x] **M3.1** Screen 0 (`/`): Passwordless chair selector (`Chair 01 / 02`), Dentist vs. Receptionist toggle, `"Enter Clinic Workspace"` & `"Jump to Voice Demo"` CTAs
+- [x] **M3.2** Screen 1A–1D (`/queue`): Status tabs (`All`, `In Chair`, `Waiting`, `Completed`), EN/SI/TA badges, search bar & allergy pill (`Allergy: Penicillin`)
+- [x] **M3.3** `+ Quick Walk-In` modal calling `POST /api/v1/queue`
+- [x] **M3.4** Interactive 32-Tooth FDI Odontogram (`Odontogram32.tsx`): Upper `18–11 | 21–28`, Lower `48–41 | 31–38`, `≥44px` touch targets, color + text code (`CAR`, `RCT`, `CRN`, `SCL`)
+- [x] **M3.5** Browser Web Speech API mic capture (Ready → Listening → Mapped) + `"Play Sample Voice Note"` button
+- [x] **M3.6** Yellow Low-Confidence Recovery Banner (`Re-speak` / `Tap Tooth to Fix Manually`) + live LKR total strip & timer start
 
 ### M4 — Itemized LKR Quote & Visit Staging Engine (Screen 3) | Owner: `____________`
 - [ ] **M4.1** Screen 3 (`/quote/[id]`): Read-only 32-tooth verification strip + itemized procedure table

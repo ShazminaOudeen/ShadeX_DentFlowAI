@@ -133,3 +133,41 @@ def test_voice_parse_multipart_without_groq_key_graceful(monkeypatch):
     assert data["low_confidence"] is True
     assert data["findings"] == []
     assert "GROQ_API_KEY" in (data["message"] or "")
+
+
+def test_sinhala_dictation_regex_mapping():
+    transcript = (
+        "ඉහළ දකුණු 6 දතේ ගැඹුරු දත් ක්ෂය වීමක් තියෙනවා, RCT සහ සර්කෝනියා කිරීටයක් නිර්දේශ කරන්න. "
+        "පහළ වම් 7 දතේ මෘදු ටාටාර් තියෙනවා, ස්කේලින් දාන්න."
+    )
+    res = parse_with_regex(transcript)
+    assert res.low_confidence is False
+    keys = {(f.tooth_fdi, f.procedure_code) for f in res.findings}
+    assert (16, "RCT") in keys
+    assert (16, "CRN") in keys
+    assert (37, "SCL") in keys
+
+
+def test_tamil_dictation_regex_mapping():
+    transcript = (
+        "மேல் வலது 6-ஆம் பல்லில் ஆழமான பல் சிதைவு உள்ளது, RCT மற்றும் சிர்கோனியா கிரீடம் பரிந்துரைக்கவும். "
+        "கீழ் இடது 7-ஆம் பல்லில் லேசான கல் படிவு உள்ளது, ஸ்கேலிங் திட்டமிடவும்."
+    )
+    res = parse_with_regex(transcript)
+    assert res.low_confidence is False
+    keys = {(f.tooth_fdi, f.procedure_code) for f in res.findings}
+    assert (16, "RCT") in keys
+    assert (16, "CRN") in keys
+    assert (37, "SCL") in keys
+
+
+def test_real_chrome_sinhala_run_on_transcript():
+    """Regression test from actual Chrome si-LK mic output (no periods, joined arch+side, transliterated numbers)."""
+    transcript = (
+        "ඉහළ දකුණා සික්ස් වෙනි දත්ත ගහරු දත් ක්ෂය වෙමක් තියනවා ඒ නිසා rct එකක් සහ "
+        "සර්කෝනියක් රවුම් එකක් එකමන් කරන පහළවම් සවන් වැනි දත්ත මල් තට්ටක් තියෙනවා ඒ නිසා ස්කේලින් කරන්න"
+    )
+    res = parse_with_regex(transcript)
+    assert res.low_confidence is False
+    keys = {(f.tooth_fdi, f.procedure_code) for f in res.findings}
+    assert keys == {(16, "RCT"), (16, "CRN"), (37, "SCL")}
