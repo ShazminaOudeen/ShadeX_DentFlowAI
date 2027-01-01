@@ -423,7 +423,7 @@ function buildFeeMap(
 
 async function fetchWithTimeout(
   url: string,
-  timeoutMs = 3500
+  timeoutMs = 12000
 ): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -549,7 +549,7 @@ export async function getHandoutData(patientId: string): Promise<HandoutResult> 
       findings,
       quote,
       feeMap,
-      source: apiReachable && livePatient ? "api" : "mock-fallback",
+      source: apiReachable && liveQuote && liveFindings ? "api" : "mock-fallback",
     },
   };
 }

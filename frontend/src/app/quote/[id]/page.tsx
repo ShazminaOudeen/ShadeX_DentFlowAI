@@ -251,7 +251,19 @@ export default function QuotePage() {
     setTimerStopped(true);
 
     try {
-      await approveQuote({
+      const approvedItems = items.map((item) => ({
+        id: item.id,
+        tooth_fdi: item.tooth_fdi,
+        surface: item.surface,
+        condition: item.condition,
+        procedure_code: item.procedure_code,
+        fee_lkr: Math.max(0, item.fee_lkr - item.adjustment_lkr),
+        visit_stage: item.visit_stage,
+        confidence: item.confidence,
+        confirmed: true,
+      }));
+
+      const savedQuote = await approveQuote({
         patient_id: patientId,
         total_lkr: totals.totalEstimate,
         adjustment_lkr: totals.appliedDiscount + totals.rowAdjustments,
@@ -261,18 +273,18 @@ export default function QuotePage() {
         visit3_lkr: totals.visit3,
         is_locked: true,
         elapsed_seconds: finalSeconds,
-        items: items.map((item) => ({
-          id: item.id,
-          tooth_fdi: item.tooth_fdi,
-          surface: item.surface,
-          condition: item.condition,
-          procedure_code: item.procedure_code,
-          fee_lkr: Math.max(0, item.fee_lkr - item.adjustment_lkr),
-          visit_stage: item.visit_stage,
-          confidence: item.confidence,
-          confirmed: true,
-        })),
+        items: approvedItems,
       });
+
+      // Mirror the approved snapshot in sessionStorage as an instant M4 -> M5 offline bridge
+      try {
+        window.sessionStorage.setItem(
+          `dentflow_quote_${patientId}`,
+          JSON.stringify({ quote: savedQuote, findings: approvedItems })
+        );
+      } catch {
+        // Ignore storage quota / privacy mode errors
+      }
 
       clearTimerStart(patientId);
       setApprovedBanner(
