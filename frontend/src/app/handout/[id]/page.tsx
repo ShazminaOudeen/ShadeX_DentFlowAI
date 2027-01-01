@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PdfHandout } from "@/components/PdfHandout";
-import { WhatsAppModal } from "@/components/WhatsAppModal";
 import { HandoutHeader } from "@/components/handout/HandoutHeader";
 import {
   HandoutLoadingSkeleton,
@@ -11,6 +10,8 @@ import {
 import { PdfSavedModal } from "@/components/handout/PdfSavedModal";
 import { ShareSidebar } from "@/components/handout/ShareSidebar";
 import {
+  buildWhatsAppShareUrl,
+  buildWhatsAppSummaryText,
   formatHandoutDates,
   getHandoutData,
   groupFindingsByVisit,
@@ -33,7 +34,6 @@ export default function HandoutPage({ params }: HandoutPageProps) {
   const [lang, setLang] = useState<LanguageCode>("en");
   const [reminderEnabled, setReminderEnabled] = useState<boolean>(true);
   const [pdpaConsent, setPdpaConsent] = useState<boolean>(false);
-  const [whatsAppOpen, setWhatsAppOpen] = useState<boolean>(false);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState<boolean>(false);
   const [pdfSavedInfo, setPdfSavedInfo] = useState<PdfSavedInfo | null>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
@@ -42,7 +42,6 @@ export default function HandoutPage({ params }: HandoutPageProps) {
     let active = true;
     setResult(null);
     setPdpaConsent(false);
-    setWhatsAppOpen(false);
     setPdfSavedInfo(null);
     setPdfError(null);
 
@@ -140,22 +139,19 @@ export default function HandoutPage({ params }: HandoutPageProps) {
             pdpaConsent={pdpaConsent}
             onTogglePdpaConsent={setPdpaConsent}
             onOpenWhatsAppModal={() => {
-              if (pdpaConsent) setWhatsAppOpen(true);
+              if (!pdpaConsent) return;
+              const summaryText = buildWhatsAppSummaryText(data, lang);
+              const shareUrl = buildWhatsAppShareUrl(
+                data.patient.phone,
+                summaryText
+              );
+              window.open(shareUrl, "_blank", "noopener,noreferrer");
             }}
             onDownloadPdf={handleDownloadPdf}
             isGeneratingPdf={isGeneratingPdf}
           />
         </div>
       </main>
-
-      <WhatsAppModal
-        open={whatsAppOpen}
-        data={data}
-        lang={lang}
-        onSelectLang={setLang}
-        pdpaConsent={pdpaConsent}
-        onClose={() => setWhatsAppOpen(false)}
-      />
 
       <PdfSavedModal
         info={pdfSavedInfo}
