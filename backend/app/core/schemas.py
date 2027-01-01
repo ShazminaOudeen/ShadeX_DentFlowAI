@@ -88,3 +88,68 @@ class SampleVoiceClip(BaseModel):
     description: str
     expected_low_confidence: bool
     transcript: str
+
+
+class QuoteItemIn(BaseModel):
+    id: str | None = None
+    tooth_fdi: int
+    surface: str = "full"
+    condition: str = "clinical finding"
+    procedure_code: str
+    fee_lkr: int = Field(..., ge=0)
+    visit_stage: VisitStage = 1
+    confidence: float = Field(default=1.0, ge=0.0, le=1.0)
+    confirmed: bool = True
+
+    @field_validator("tooth_fdi")
+    @classmethod
+    def validate_fdi(cls, value: int) -> int:
+        if value not in VALID_FDI_TEETH:
+            raise ValueError(f"Invalid FDI tooth number: {value}. Must be in 11-18, 21-28, 31-38, 41-48.")
+        return value
+
+
+class QuoteCreate(BaseModel):
+    patient_id: str
+    total_lkr: int = Field(..., ge=0)
+    adjustment_lkr: int = 0
+    installment_split: bool = True
+    visit1_lkr: int = Field(..., ge=0)
+    visit2_lkr: int = Field(..., ge=0)
+    visit3_lkr: int = Field(..., ge=0)
+    is_locked: bool = True
+    elapsed_seconds: int | None = Field(default=None, ge=0)
+    items: list[QuoteItemIn] = Field(default_factory=list)
+
+
+class QuoteOut(BaseModel):
+    id: str
+    patient_id: str
+    total_lkr: int
+    adjustment_lkr: int
+    installment_split: bool
+    visit1_lkr: int
+    visit2_lkr: int
+    visit3_lkr: int
+    is_locked: bool
+    approved_at: str | None = None
+
+
+class ToothFindingOut(BaseModel):
+    id: str
+    consultation_id: str
+    tooth_fdi: int
+    surface: str
+    condition: str
+    procedure_code: str
+    fee_lkr: int
+    visit_stage: VisitStage
+    confidence: float
+    confirmed: bool
+
+
+class QuoteContextOut(BaseModel):
+    patient: PatientOut
+    quote: QuoteOut | None = None
+    findings: list[ToothFindingOut] = Field(default_factory=list)
+    elapsed_seconds: int = 0
