@@ -1,14 +1,14 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import fees, queue, quotes, voice
+from app.api.v1 import fees, followups, queue, quotes, voice
 from app.core.config import settings
 from app.core.db import db
 
 app = FastAPI(
     title="DentFlow AI API",
     description="Voice-to-FDI charting, LKR quoting, and follow-up backend for Team ShadeX (SparkX '26).",
-    version="0.4.0",
+    version="0.5.0",
 )
 
 app.add_middleware(
@@ -41,12 +41,9 @@ def health():
     }
 
 
-# Module M1, M2 & M4 routers
+# Module M1, M2, M4 & M6 routers
 app.include_router(queue.router, prefix="/api/v1")
 app.include_router(fees.router, prefix="/api/v1")
 app.include_router(voice.router, prefix="/api/v1")
 app.include_router(quotes.router, prefix="/api/v1")
-
-# Upcoming router (M6):
-# from app.api.v1 import followups
-# app.include_router(followups.router, prefix="/api/v1")
+app.include_router(followups.router, prefix="/api/v1")

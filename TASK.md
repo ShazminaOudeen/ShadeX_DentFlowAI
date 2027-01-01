@@ -89,13 +89,13 @@ Create your branch from `main` — never push unfinished work directly to `main`
 - [x] **M5.5** Mobile WhatsApp Preview Overlay + real click-to-WhatsApp share (`https://wa.me/{phone}?text=...`)
 - [x] **M5.6** Visible **PDPA Privacy & Consent Checkbox** required before enabling WhatsApp share
 
-### M6 — Follow-Up Tracker, Trilingual Copy, KPI Timer & Deployment (Screen 5) | Owner: `____________`
-- [ ] **M6.1** Screen 5 (`/follow-up`): Dynamic KPI cards (`Active Multi-Visit Plans`, `Avg. Time Saved`, `Multi-Visit LKR Pipeline`)
-- [ ] **M6.2** Filterable retention table (`All`, `Advised`, `Scheduled`, `Completed`), search bar & 1-click status dropdown (`PATCH /api/v1/follow-ups/{id}`)
-- [ ] **M6.3** Trilingual WhatsApp Reminder Modal (`EN / SI+EN / TA+EN` via `wa.me`, marks `last_reminded_at`)
-- [ ] **M6.4** Natively verify natural Sinhala & Tamil translations for all 15+ dental procedures & aftercare checklists
-- [ ] **M6.5** Wire global `≤90s` Chairside Timer pill from Voice Start (Screen 2) → Quote Approved (Screen 3)
-- [ ] **M6.6** Deploy `frontend/` to Vercel with `NEXT_PUBLIC_API_URL` pointing to Render; test in Incognito on mobile & desktop
+### M6 — Follow-Up Tracker, Trilingual Copy, KPI Timer & Deployment (Screen 5) | Owner: `Sheni Kularatne`
+- [x] **M6.1** Screen 5 (`/follow-up`): Dynamic KPI cards (`Active Multi-Visit Plans`, `Avg. Time Saved`, `Multi-Visit LKR Pipeline`)
+- [x] **M6.2** Filterable retention table (`All`, `Advised`, `Scheduled`, `Completed`), search bar & 1-click status dropdown (`PATCH /api/v1/follow-ups/{id}`)
+- [x] **M6.3** Trilingual WhatsApp Reminder Modal (`EN / SI+EN / TA+EN` via `wa.me`, marks `last_reminded_at`)
+- [ ] **M6.4** Natively verify natural Sinhala & Tamil translations for all 15+ dental procedures & aftercare checklists *(drafts added; flagged `needs human review`)*
+- [x] **M6.5** Wire global `≤90s` Chairside Timer pill from Voice Start (Screen 2) → Quote Approved (Screen 3)
+- [ ] **M6.6** Deploy `frontend/` to Vercel with `NEXT_PUBLIC_API_URL` pointing to `dentflow-ai-api.vercel.app`; test in Incognito on mobile & desktop *(pending M6 merge & E2E check)*
 
 ---
 
