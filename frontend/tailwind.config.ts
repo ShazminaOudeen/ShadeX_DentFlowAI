@@ -24,7 +24,7 @@ const config: Config = {
 
         // Clinical deep teal brand
         brand: {
-          DEFAULT: "var(--brand)",
+          DEFAULT: "rgb(15 76 92 / <alpha-value>)",
           hover: "var(--brand-hover)",
           soft: "var(--brand-soft)",
         },
