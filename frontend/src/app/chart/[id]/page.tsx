@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -203,32 +203,53 @@ export default function ChartPage() {
     [findings]
   );
 
-  const runParse = async (text: string) => {
+  // Guard against stale async parses if the user restarts or clears mid-audio
+  const parseRunIdRef = useRef(0);
+
+  const runParse = async (
+    text: string,
+    waitForAudio?: Promise<void>,
+    fallbackText?: string
+  ) => {
+    const runId = ++parseRunIdRef.current;
     ensureTimerStarted();
-    setTranscript(text);
+    setTranscript(waitForAudio ? "" : text);
+    setFindings([]);
     setVoiceState("parsing");
     setBannerMessage(null);
     setOfflineNote(null);
 
-    try {
-      const result = await parseVoiceTranscript(patientId, text);
-      setFindings(result.findings);
-      setLowConfidence(result.low_confidence);
-      setEngineLabel(result.engine);
-      setVoiceState("mapped");
+    const parsePromise = parseVoiceTranscript(patientId, text)
+      .then((result) => ({ ok: true as const, result }))
+      .catch(() => ({
+        ok: false as const,
+        result: localFallbackParse(fallbackText ?? text),
+      }));
+
+    // Parse in parallel for zero extra lag, but wait until audio finishes before revealing findings
+    const [outcome] = await Promise.all([
+      parsePromise,
+      waitForAudio ?? Promise.resolve(),
+    ]);
+
+    if (parseRunIdRef.current !== runId) return;
+
+    const { result } = outcome;
+    setTranscript(text);
+    setFindings(result.findings);
+    setLowConfidence(result.low_confidence);
+    setEngineLabel(outcome.ok ? result.engine : "offline-fallback");
+    setVoiceState("mapped");
+
+    if (outcome.ok) {
       if (result.low_confidence) {
         setBannerMessage(
           "Could not confidently map every tooth or procedure. Re-speak clearly or tap a tooth on the chart to fix manually."
         );
       }
-    } catch {
-      const fallback = localFallbackParse(text);
-      setFindings(fallback.findings);
-      setLowConfidence(fallback.low_confidence);
-      setEngineLabel("offline-fallback");
-      setVoiceState("mapped");
+    } else {
       setOfflineNote("API unreachable — parsed locally with offline regex fallback.");
-      if (fallback.low_confidence) {
+      if (result.low_confidence) {
         setBannerMessage(
           "Ambiguous dictation detected (offline fallback). Re-speak or tap a tooth to add findings manually."
         );
@@ -236,8 +257,16 @@ export default function ChartPage() {
     }
   };
 
-  const handlePlaySample = (clip: SampleVoiceClip) => {
-    void runParse(clip.transcript);
+  const handlePlaySample = (
+    clip: SampleVoiceClip,
+    selectedTranscript?: string,
+    waitForAudio?: Promise<void>
+  ) => {
+    void runParse(
+      selectedTranscript ?? clip.transcript,
+      waitForAudio,
+      clip.transcript
+    );
   };
 
   const handleRemoveFinding = (index: number) => {
@@ -245,6 +274,7 @@ export default function ChartPage() {
   };
 
   const handleClearAll = () => {
+    parseRunIdRef.current += 1;
     setFindings([]);
     setTranscript("");
     setLowConfidence(false);
