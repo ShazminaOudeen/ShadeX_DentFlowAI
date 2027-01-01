@@ -89,6 +89,8 @@ class SampleVoiceClip(BaseModel):
     description: str
     expected_low_confidence: bool
     transcript: str
+    transcripts: dict[LanguageCode, str] = Field(default_factory=dict)
+    audio_urls: dict[LanguageCode, str] = Field(default_factory=dict)
 
 
 class QuoteItemIn(BaseModel):
