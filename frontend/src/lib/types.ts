@@ -62,7 +62,7 @@ export interface ToothFinding {
 }
 
 export interface VoiceParseResponse {
-  engine: "gemini-flash" | "regex-fallback";
+  engine: "gemini-flash" | "groq-llm" | "regex-fallback";
   low_confidence: boolean;
   findings: ToothFinding[];
 }

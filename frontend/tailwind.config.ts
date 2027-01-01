@@ -10,53 +10,53 @@ const config: Config = {
     extend: {
       colors: {
         // Backwards-compatible aliases
-        background: "var(--canvas)",
-        foreground: "var(--text-primary)",
+        background: "#F8FAFC",
+        foreground: "#0F172A",
 
-        // Core surfaces & borders
-        canvas: "var(--canvas)",
-        surface: "var(--surface)",
-        "muted-surface": "var(--muted-surface)",
+        // Core surfaces & borders (hex values enable Tailwind v3 /opacity modifiers like ring-brand/40)
+        canvas: "#F8FAFC",
+        surface: "#FFFFFF",
+        "muted-surface": "#F1F5F9",
         border: {
-          DEFAULT: "var(--border)",
-          strong: "var(--border-strong)",
+          DEFAULT: "#E2E8F0",
+          strong: "#CBD5E1",
         },
 
         // Clinical deep teal brand
         brand: {
-          DEFAULT: "var(--brand)",
-          hover: "var(--brand-hover)",
-          soft: "var(--brand-soft)",
+          DEFAULT: "#0F4C5C",
+          hover: "#0B3A47",
+          soft: "#E6F2F4",
         },
 
         // Text hierarchy
         ink: {
-          primary: "var(--text-primary)",
-          secondary: "var(--text-secondary)",
-          muted: "var(--text-muted)",
+          primary: "#0F172A",
+          secondary: "#475569",
+          muted: "#64748B",
         },
 
         // Clinical status palettes (always pair with text code)
         clinical: {
           car: {
-            text: "var(--car-text)",
-            bg: "var(--car-bg)",
-            border: "var(--car-border)",
+            text: "#B91C1C",
+            bg: "#FEF2F2",
+            border: "#FECACA",
           },
           rct: {
-            text: "var(--rct-text)",
-            bg: "var(--rct-bg)",
-            border: "var(--rct-border)",
+            text: "#B45309",
+            bg: "#FFFBEB",
+            border: "#FDE68A",
           },
           scl: {
-            text: "var(--scl-text)",
-            bg: "var(--scl-bg)",
-            border: "var(--scl-border)",
+            text: "#0F766E",
+            bg: "#F0FDFA",
+            border: "#99F6E4",
           },
           neutral: {
-            text: "var(--neutral-text)",
-            bg: "var(--neutral-bg)",
-            border: "var(--neutral-border)",
+            text: "#334155",
+            bg: "#F1F5F9",
+            border: "#CBD5E1",
           },
         },
       },
