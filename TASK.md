@@ -81,13 +81,13 @@ Create your branch from `main` — never push unfinished work directly to `main`
 - [x] **M4.5** Reversible row delete with 5-second **Undo** toast + `+ Add Procedure` modal from clinic fee schedule
 - [x] **M4.6** `Approve & Generate Patient Pass` calling `POST /api/v1/quotes` (`is_locked: true`), stops `≤90s` timer, navigates to `/handout/[id]`
 
-### M5 — Bilingual Patient Handout, A4 PDF & WhatsApp Share (Screen 4) | Owner: `____________`
-- [ ] **M5.1** Screen 4 (`/handout/[id]`): Strict **Read-Only** Patient View (zero edit, delete, or `+ Add Procedure` icons)
-- [ ] **M5.2** Trilingual switcher pill: `English | Sinhala + English | Tamil + English` via `src/lib/i18n.ts`
-- [ ] **M5.3** Plain-language labels beside clinical codes (`RCT — Root Canal Therapy`) + Visit 1/2/3 LKR roadmap & aftercare checklist
-- [ ] **M5.4** A4 PDF export (`window.print()` with `@media print` or `html2canvas` after `document.fonts.ready`) + confirmation modal — verify **no `□□□` Sinhala/Tamil boxes**
-- [ ] **M5.5** Mobile WhatsApp Preview Overlay + real click-to-WhatsApp share (`https://wa.me/{phone}?text=...`)
-- [ ] **M5.6** Visible **PDPA Privacy & Consent Checkbox** required before enabling WhatsApp share
+### M5 — Bilingual Patient Handout, A4 PDF & WhatsApp Share (Screen 4) | Owner: `Sahnas Thufail`
+- [x] **M5.1** Screen 4 (`/handout/[id]`): Strict **Read-Only** Patient View (zero edit, delete, or `+ Add Procedure` icons)
+- [x] **M5.2** Trilingual switcher pill: `English | Sinhala + English | Tamil + English` via `src/lib/i18n.ts`
+- [x] **M5.3** Plain-language labels beside clinical codes (`RCT — Root Canal Therapy`) + Visit 1/2/3 LKR roadmap & aftercare checklist
+- [x] **M5.4** A4 PDF export (`window.print()` with `@media print` or `html2canvas` after `document.fonts.ready`) + confirmation modal — verify **no `□□□` Sinhala/Tamil boxes**
+- [x] **M5.5** Mobile WhatsApp Preview Overlay + real click-to-WhatsApp share (`https://wa.me/{phone}?text=...`)
+- [x] **M5.6** Visible **PDPA Privacy & Consent Checkbox** required before enabling WhatsApp share
 
 ### M6 — Follow-Up Tracker, Trilingual Copy, KPI Timer & Deployment (Screen 5) | Owner: `____________`
 - [ ] **M6.1** Screen 5 (`/follow-up`): Dynamic KPI cards (`Active Multi-Visit Plans`, `Avg. Time Saved`, `Multi-Visit LKR Pipeline`)

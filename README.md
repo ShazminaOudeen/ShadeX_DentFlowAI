@@ -202,6 +202,17 @@ Round 1 (baseline, 28 Nov - 1 Dec 2026) and Round 3 (fresh, 16-19 Dec 2026) data
 | Patient pass | Client-side A4 PDF plus formatted click-to-WhatsApp share link, in Sinhala / Tamil / English |
 | Clinic queue, patient history, follow-up tracker | Searchable records with Advised / Scheduled / Completed statuses |
 
+### Module M5 Status — Screen 4 (`/handout/[id]`): Functional vs. Simulated
+
+| Capability | Status | Details |
+|---|---|---|
+| Read-only patient handout & live API wiring | **Functional** | Fetches patient (`GET /api/v1/queue/{id}`) and clinic fees (`GET /api/v1/fees`) with offline `seed.py` fallback and styled not-found recovery; zero edit/delete controls |
+| Trilingual switcher (`EN` / `SI+EN` / `TA+EN`) | **Functional** | Defaults to `patient.preferred_lang`; instantly updates UI labels, plain-language clinical codes (`RCT`, `CBU`, `CRN`, `SCL`, etc.), Visit 1/2/3 roadmap, and aftercare via `frontend/src/lib/i18n.ts` |
+| A4 PDF download & print stylesheet | **Functional** | Client-side `html2canvas` (`scale: 2`) + `jsPDF` awaited after `document.fonts.ready` (`Noto Sans Sinhala` & `Noto Sans Tamil`), real filename/byte-size confirmation modal, and `@media print` A4 layout |
+| PDPA consent & WhatsApp share (`wa.me`) | **Functional** | Unchecked-by-default PDPA consent checkbox gates WhatsApp sharing; opens mobile preview overlay and `https://wa.me/{phone}?text=...` (`noopener`) in the selected language |
+| Locked quote & findings payload | **Simulated (until M4 merge)** | Encapsulated behind `getHandoutData(id)` using `seed.py` clinical data (`p_001`: Tooth 16 `RCT` + `CBU` + `CRN`, Tooth 37 `SCL`, LKR 53,000) and optional M4 client snapshot |
+| 24-hr automated WhatsApp reminder toggle & QR box | **Simulated (UI only)** | Reminder checkbox is UI-only (no paid WhatsApp Business API in MVP); footer QR is a visual clinic-card placeholder |
+
 ### Deliberately Out of Scope
 
 | Item | Why |
@@ -250,7 +261,7 @@ Both patients correctly identified the 3-visit roadmap, total (LKR 52,500) and V
 
 **AI is assistive only.** It never diagnoses; the dentist reviews and approves every finding and quote.
 
-**AI-assisted development disclosure:** all primary surveys, dentist outreach, prototype testing, analysis, and strategic decisions were conducted directly by Team ShadeX. Google Gemini and Figma/Stitch layout assistants were used to improve grammar and clarity, draft initial component layouts, generate Mermaid flowchart syntax, and help format documents. All figures were checked against the exported Google Form CSV responses.
+**AI-assisted development disclosure:** all primary surveys, dentist outreach, prototype testing, analysis, and strategic decisions were conducted directly by Team ShadeX. Google Gemini and Figma/Stitch layout assistants were used to improve grammar and clarity, draft initial component layouts, generate Mermaid flowchart syntax, help format documents, and assist with Round 4 TypeScript/Next.js UI implementation (including Module M5 trilingual `i18n.ts` copy scaffolding and `html2canvas` + `jsPDF` client-side export wiring), with all clinical codes, LKR seed math, and requirements verified by Team ShadeX. All figures were checked against the exported Google Form CSV responses.
 
 ---
 

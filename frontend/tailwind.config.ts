@@ -59,6 +59,32 @@ const config: Config = {
             border: "#CBD5E1",
           },
         },
+
+        // Screen 4 handout-only palette (hex values enable Tailwind v3 /opacity modifiers)
+        handout: {
+          teal: {
+            DEFAULT: "#0F766E",
+            hover: "#0D655E",
+            dark: "#115E59",
+            soft: "#F0FDFA",
+          },
+          whatsapp: {
+            DEFAULT: "#059669",
+            hover: "#047857",
+            soft: "#ECFDF5",
+            border: "#D1FAE5",
+            ink: "#064E3B",
+          },
+          sky: {
+            DEFAULT: "#0284C7",
+            soft: "#F0F9FF",
+            border: "#7DD3FC",
+          },
+          frame: "#C7D2FE",
+          priority: "#EA580C",
+          restorative: "#DC2626",
+          preventive: "#0891B2",
+        },
       },
       fontFamily: {
         sans: [
