@@ -77,7 +77,9 @@ export interface ChairsideTimerContextValue {
   /** Start the timer from 0s (or keep running if already active unless restart=true) */
   start: (restart?: boolean) => void;
   /** Stop the timer, freeze elapsed seconds, and return the final count */
-  stop: () => number | null;
+  stop: (fallbackSeconds?: number) => number | null;
+  /** Resume a previously stopped timer (e.g. if quote approval API fails) */
+  resume: () => void;
   /** Clear the timer back to idle ("≤90s") */
   reset: () => void;
 }
@@ -141,7 +143,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const stop = useCallback((): number | null => {
+  const stop = useCallback((fallbackSeconds?: number): number | null => {
     let finalSeconds: number | null = null;
     setState((prev) => {
       if (prev.isStopped) {
@@ -149,8 +151,18 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
         return prev;
       }
       if (prev.startedAtMs === null) {
-        finalSeconds = prev.elapsedSeconds;
-        return prev;
+        finalSeconds =
+          typeof fallbackSeconds === "number" && Number.isFinite(fallbackSeconds)
+            ? Math.max(0, Math.floor(fallbackSeconds))
+            : prev.elapsedSeconds;
+        if (finalSeconds === null) return prev;
+        const next: PersistedTimerState = {
+          startedAtMs: null,
+          elapsedSeconds: finalSeconds,
+          isStopped: true,
+        };
+        writePersistedTimer(next);
+        return next;
       }
       finalSeconds = computeElapsed(prev.startedAtMs);
       const next: PersistedTimerState = {
@@ -162,6 +174,24 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       return next;
     });
     return finalSeconds;
+  }, []);
+
+  const resume = useCallback(() => {
+    setState((prev) => {
+      if (!prev.isStopped) return prev;
+      const startedAtMs =
+        prev.startedAtMs ??
+        (prev.elapsedSeconds !== null
+          ? Date.now() - prev.elapsedSeconds * 1000
+          : Date.now());
+      const next: PersistedTimerState = {
+        startedAtMs,
+        elapsedSeconds: computeElapsed(startedAtMs),
+        isStopped: false,
+      };
+      writePersistedTimer(next);
+      return next;
+    });
   }, []);
 
   const reset = useCallback(() => {
@@ -176,9 +206,10 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       isStopped: state.isStopped,
       start,
       stop,
+      resume,
       reset,
     }),
-    [state.elapsedSeconds, isRunning, state.isStopped, start, stop, reset]
+    [state.elapsedSeconds, isRunning, state.isStopped, start, stop, resume, reset]
   );
 
   return (

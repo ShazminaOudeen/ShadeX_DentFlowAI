@@ -14,6 +14,7 @@ import { AddProcedureModal } from "@/components/AddProcedureModal";
 import { AppShell } from "@/components/AppShell";
 import { QuoteTable } from "@/components/QuoteTable";
 import { AllergyPill } from "@/components/StatusBadge";
+import { useChairsideTimer } from "@/components/TimerProvider";
 import { formatLkr, type QuoteLineItem } from "@/components/ToothPopover";
 import { ToothVerificationStrip } from "@/components/ToothVerificationStrip";
 import { approveQuote, fetchFees, fetchQuoteContext } from "@/lib/api";
@@ -45,6 +46,7 @@ export default function QuotePage() {
   const [clinicDiscount, setClinicDiscount] = useState<number>(0);
   const [installmentSplit, setInstallmentSplit] = useState<boolean>(true);
 
+  const chairsideTimer = useChairsideTimer();
   const [timerSeconds, setTimerSeconds] = useState<number>(38);
   const [timerStopped, setTimerStopped] = useState<boolean>(false);
 
@@ -114,14 +116,29 @@ export default function QuotePage() {
     loadData();
   }, [loadData]);
 
-  // Live chairside timer while dentist reviews/edits the quote
+  // Sync elapsed seconds with global TimerProvider when active
+  const displayTimerSeconds =
+    chairsideTimer.elapsedSeconds !== null
+      ? chairsideTimer.elapsedSeconds
+      : timerSeconds;
+  const displayTimerStopped =
+    chairsideTimer.isStopped || timerStopped;
+
+  // Live chairside timer while dentist reviews/edits the quote (fallback when global timer idle)
   useEffect(() => {
-    if (loading || error || timerStopped) return;
+    if (
+      loading ||
+      error ||
+      displayTimerStopped ||
+      chairsideTimer.isRunning
+    ) {
+      return;
+    }
     const id = window.setInterval(() => {
       setTimerSeconds((prev) => prev + 1);
     }, 1000);
     return () => window.clearInterval(id);
-  }, [loading, error, timerStopped]);
+  }, [loading, error, displayTimerStopped, chairsideTimer.isRunning]);
 
   // Clean up pending Undo toast timer on unmount
   useEffect(() => {
@@ -229,7 +246,8 @@ export default function QuotePage() {
 
     setIsApproving(true);
     setApproveError(null);
-    const finalSeconds = timerSeconds;
+    const finalSeconds = chairsideTimer.stop(displayTimerSeconds) ?? displayTimerSeconds;
+    setTimerSeconds(finalSeconds);
     setTimerStopped(true);
 
     try {
@@ -265,6 +283,7 @@ export default function QuotePage() {
       }, 700);
     } catch (err) {
       setTimerStopped(false);
+      chairsideTimer.resume();
       setApproveError(
         err instanceof Error ? err.message : "Failed to approve quote."
       );
@@ -284,8 +303,8 @@ export default function QuotePage() {
       clinicName={clinicName}
       patientId={patientId}
       chairLabel={patient?.chair_id ?? "Chair 01"}
-      timerSeconds={timerSeconds}
-      timerStopped={timerStopped}
+      timerSeconds={displayTimerSeconds}
+      timerStopped={displayTimerStopped}
     >
       <div className="space-y-5 pb-20">
         {/* Top Context Header */}

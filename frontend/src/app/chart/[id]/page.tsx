@@ -19,6 +19,7 @@ import { AppShell } from "@/components/AppShell";
 import { Odontogram32 } from "@/components/Odontogram32";
 import { Odontogram3DErrorBoundary } from "@/components/Odontogram3DErrorBoundary";
 import { AllergyPill, StatusBadge } from "@/components/StatusBadge";
+import { useChairsideTimer } from "@/components/TimerProvider";
 import { VoiceCapture, type VoiceState } from "@/components/VoiceCapture";
 
 const Odontogram3D = dynamic(() => import("@/components/Odontogram3D"), {
@@ -92,7 +93,8 @@ export default function ChartPage() {
   const [respeakTrigger, setRespeakTrigger] = useState(0);
   const [offlineNote, setOfflineNote] = useState<string | null>(null);
 
-  // Chairside <=90s KPI timer
+  // Chairside <=90s KPI timer (synced with global TimerProvider)
+  const chairsideTimer = useChairsideTimer();
   const [timerStartMs, setTimerStartMs] = useState<number | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState<number | null>(null);
 
@@ -196,6 +198,7 @@ export default function ChartPage() {
       setTimerStartMs(now);
       saveTimerStart(patientId, now);
     }
+    chairsideTimer.start(chairsideTimer.isStopped);
   };
 
   const totalLkr = useMemo(
@@ -254,6 +257,7 @@ export default function ChartPage() {
     setTimerStartMs(null);
     setElapsedSeconds(null);
     clearTimerStart(patientId);
+    chairsideTimer.reset();
   };
 
   const openToothDrawer = (fdi: number) => {
