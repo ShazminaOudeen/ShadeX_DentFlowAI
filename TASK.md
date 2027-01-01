@@ -73,13 +73,13 @@ Create your branch from `main` — never push unfinished work directly to `main`
 - [x] **M3.5** Browser Web Speech API mic capture (Ready → Listening → Mapped) + `"Play Sample Voice Note"` button
 - [x] **M3.6** Yellow Low-Confidence Recovery Banner (`Re-speak` / `Tap Tooth to Fix Manually`) + live LKR total strip & timer start
 
-### M4 — Itemized LKR Quote & Visit Staging Engine (Screen 3) | Owner: `____________`
-- [ ] **M4.1** Screen 3 (`/quote/[id]`): Read-only 32-tooth verification strip + itemized procedure table
-- [ ] **M4.2** Interactive Tooth Popover (e.g., Tooth 16 → RCT LKR 18,000 + Zirconia Crown LKR 24,000 = LKR 42,000)
-- [ ] **M4.3** Editable LKR fee inputs, clinic discount/adjustment field, Visit Stage dropdown (`Visit 1 / 2 / 3`)
-- [ ] **M4.4** Pay-Per-Visit Installment Split toggle showing exact Visit 1 / Visit 2 / Visit 3 LKR subtotals
-- [ ] **M4.5** Reversible row delete with 5-second **Undo** toast + `+ Add Procedure` modal from clinic fee schedule
-- [ ] **M4.6** `Approve & Generate Patient Pass` calling `POST /api/v1/quotes` (`is_locked: true`), stops `≤90s` timer, navigates to `/handout/[id]`
+### M4 — Itemized LKR Quote & Visit Staging Engine (Screen 3) | Owner: `Aathika`
+- [x] **M4.1** Screen 3 (`/quote/[id]`): Read-only 32-tooth verification strip + itemized procedure table
+- [x] **M4.2** Interactive Tooth Popover (e.g., Tooth 16 → RCT LKR 18,000 + Zirconia Crown LKR 24,000 = LKR 42,000)
+- [x] **M4.3** Editable LKR fee inputs, clinic discount/adjustment field, Visit Stage dropdown (`Visit 1 / 2 / 3`)
+- [x] **M4.4** Pay-Per-Visit Installment Split toggle showing exact Visit 1 / Visit 2 / Visit 3 LKR subtotals
+- [x] **M4.5** Reversible row delete with 5-second **Undo** toast + `+ Add Procedure` modal from clinic fee schedule
+- [x] **M4.6** `Approve & Generate Patient Pass` calling `POST /api/v1/quotes` (`is_locked: true`), stops `≤90s` timer, navigates to `/handout/[id]`
 
 ### M5 — Bilingual Patient Handout, A4 PDF & WhatsApp Share (Screen 4) | Owner: `____________`
 - [ ] **M5.1** Screen 4 (`/handout/[id]`): Strict **Read-Only** Patient View (zero edit, delete, or `+ Add Procedure` icons)

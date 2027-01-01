@@ -4,7 +4,9 @@ import {
   type LanguageCode,
   type Patient,
   type PatientStatus,
+  type Quote,
   type ToothFinding,
+  type VisitStage,
   type VoiceParseResponse,
 } from "./types";
 
@@ -22,6 +24,38 @@ export interface CreateWalkInPayload {
   preferred_lang: LanguageCode;
   allergy_note?: string | null;
   chair_id: string;
+}
+
+export interface QuoteContext {
+  patient: Patient;
+  quote: Quote | null;
+  findings: ToothFinding[];
+  elapsed_seconds: number;
+}
+
+export interface QuoteItemPayload {
+  id?: string;
+  tooth_fdi: number;
+  surface: string;
+  condition: string;
+  procedure_code: string;
+  fee_lkr: number;
+  visit_stage: VisitStage;
+  confidence: number;
+  confirmed: boolean;
+}
+
+export interface ApproveQuotePayload {
+  patient_id: string;
+  total_lkr: number;
+  adjustment_lkr: number;
+  installment_split: boolean;
+  visit1_lkr: number;
+  visit2_lkr: number;
+  visit3_lkr: number;
+  is_locked: boolean;
+  elapsed_seconds?: number;
+  items: QuoteItemPayload[];
 }
 
 export class ApiError extends Error {
@@ -65,7 +99,9 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     if (err instanceof DOMException && err.name === "AbortError") {
       throw new ApiError("Server took too long to respond. Please retry.");
     }
-    throw new ApiError("Unable to reach the DentFlow AI API. Check your connection or backend.");
+    throw new ApiError(
+      "Unable to reach the DentFlow AI API. Check your connection or backend."
+    );
   } finally {
     clearTimeout(timeoutId);
   }
@@ -115,6 +151,17 @@ export async function parseVoiceTranscript(
   return requestJson<VoiceParseResponse>("/voice/parse", {
     method: "POST",
     body: JSON.stringify({ patient_id: patientId, transcript }),
+  });
+}
+
+export function fetchQuoteContext(patientId: string): Promise<QuoteContext> {
+  return requestJson<QuoteContext>(`/quotes/${encodeURIComponent(patientId)}`);
+}
+
+export function approveQuote(payload: ApproveQuotePayload): Promise<Quote> {
+  return requestJson<Quote>("/quotes", {
+    method: "POST",
+    body: JSON.stringify(payload),
   });
 }
 
