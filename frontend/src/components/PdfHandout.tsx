@@ -35,10 +35,13 @@ export const PdfHandout = forwardRef<HTMLDivElement, PdfHandoutProps>(
       data.quote,
       data.feeMap
     );
-    const hasMultiVisit = visitGroups.some((v) => v.stage >= 2);
+    const nextStageGroup = visitGroups.find((v) => v.stage >= 2);
+    const hasMultiVisit = Boolean(nextStageGroup);
+    const nextVisitStage: 2 | 3 = nextStageGroup?.stage === 3 ? 3 : 2;
     const aftercareItems = buildAftercareChecklist(
       hasMultiVisit ? dates.followUpWeekdayDate : null,
-      hasMultiVisit
+      hasMultiVisit,
+      nextVisitStage
     );
 
     return (
@@ -78,7 +81,10 @@ export const PdfHandout = forwardRef<HTMLDivElement, PdfHandoutProps>(
                   {ui.dateLabel}: {dates.reportDate}
                 </p>
                 {data.patient.allergy_note ? (
-                  <span className="inline-flex items-center rounded-md bg-red-600/95 px-2 py-0.5 text-[10.5px] font-bold text-white">
+                  <span
+                    data-pdf-pill="true"
+                    className="inline-flex items-center rounded-md bg-red-600/95 px-2.5 py-1 text-[10.5px] font-bold leading-none text-white whitespace-nowrap"
+                  >
                     Allergy: {data.patient.allergy_note}
                   </span>
                 ) : null}
