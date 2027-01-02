@@ -1,6 +1,7 @@
 import {
   API_BASE_URL,
   type FeeScheduleItem,
+  type FollowUp,
   type LanguageCode,
   type Patient,
   type PatientStatus,
@@ -9,6 +10,22 @@ import {
   type VisitStage,
   type VoiceParseResponse,
 } from "./types";
+
+export interface ConsultationHistoryItem {
+  id: string;
+  patient_id: string;
+  raw_transcript: string;
+  elapsed_seconds: number;
+  created_at: string;
+  findings: ToothFinding[];
+}
+
+export interface PatientHistoryResponse {
+  patient: Patient;
+  consultations: ConsultationHistoryItem[];
+  quotes: Quote[];
+  follow_ups: FollowUp[];
+}
 
 export interface SampleVoiceClip {
   id: string;
@@ -140,6 +157,23 @@ export async function updatePatientStatus(
 
 export async function fetchFees(): Promise<FeeScheduleItem[]> {
   return requestJson<FeeScheduleItem[]>("/fees");
+}
+
+export async function updateFees(
+  items: FeeScheduleItem[]
+): Promise<FeeScheduleItem[]> {
+  return requestJson<FeeScheduleItem[]>("/fees", {
+    method: "PUT",
+    body: JSON.stringify(items),
+  });
+}
+
+export async function fetchPatientHistory(
+  patientId: string
+): Promise<PatientHistoryResponse> {
+  return requestJson<PatientHistoryResponse>(
+    `/patients/${encodeURIComponent(patientId)}/history`
+  );
 }
 
 export async function fetchSampleVoiceClips(): Promise<SampleVoiceClip[]> {

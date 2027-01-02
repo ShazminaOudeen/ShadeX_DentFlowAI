@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
   CalendarCheck,
@@ -487,9 +488,13 @@ export default function FollowUpPage() {
                       >
                         <td className="px-4 py-3.5 align-top">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-medium text-ink-primary">
+                            <Link
+                              href={`/patients/${row.patient_id}`}
+                              prefetch={true}
+                              className="font-medium text-ink-primary transition-colors hover:text-brand hover:underline"
+                            >
                               {row.patient_name ?? row.patient_id}
-                            </span>
+                            </Link>
                             {row.preferred_lang ? (
                               <span className="rounded border border-border bg-muted-surface px-1.5 py-0.5 text-[11px] font-medium text-ink-secondary">
                                 {LANGUAGE_SHORT_BADGE[row.preferred_lang]}
@@ -569,7 +574,13 @@ export default function FollowUpPage() {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <h3 className="font-medium text-ink-primary">
-                            {row.patient_name ?? row.patient_id}
+                            <Link
+                              href={`/patients/${row.patient_id}`}
+                              prefetch={true}
+                              className="hover:text-brand hover:underline"
+                            >
+                              {row.patient_name ?? row.patient_id}
+                            </Link>
                           </h3>
                           {row.preferred_lang ? (
                             <span className="rounded border border-border bg-muted-surface px-1.5 py-0.5 text-[11px] font-medium text-ink-secondary">

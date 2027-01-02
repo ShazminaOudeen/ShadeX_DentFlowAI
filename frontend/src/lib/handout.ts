@@ -482,8 +482,12 @@ function resolveClinicalPlanForPatient(patient: Patient): {
  * (`GET /api/v1/fees`). Falls back gracefully to seed data if backend is offline or
  * no locked quote exists yet.
  */
-export async function getHandoutData(patientId: string): Promise<HandoutResult> {
+export async function getHandoutData(
+  patientId: string,
+  quoteId?: string | null
+): Promise<HandoutResult> {
   const cleanId = patientId.trim();
+  const cleanQuoteId = quoteId?.trim() || null;
   if (!cleanId) {
     return { status: "not_found", patientId };
   }
@@ -494,8 +498,12 @@ export async function getHandoutData(patientId: string): Promise<HandoutResult> 
   let liveFindings: ToothFinding[] | null = null;
   let apiReachable = false;
 
+  const quoteUrl = cleanQuoteId
+    ? `${API_BASE_URL}/quotes/${encodeURIComponent(cleanId)}?quote_id=${encodeURIComponent(cleanQuoteId)}`
+    : `${API_BASE_URL}/quotes/${encodeURIComponent(cleanId)}`;
+
   const [quoteSettled, patientSettled, feesSettled] = await Promise.allSettled([
-    fetchWithTimeout(`${API_BASE_URL}/quotes/${encodeURIComponent(cleanId)}`),
+    fetchWithTimeout(quoteUrl),
     fetchWithTimeout(`${API_BASE_URL}/queue/${encodeURIComponent(cleanId)}`),
     fetchWithTimeout(`${API_BASE_URL}/fees`),
   ]);

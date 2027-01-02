@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Box,
+  History,
   LayoutGrid,
   Mic,
   Plus,
@@ -398,16 +399,27 @@ export default function ChartPage() {
             </div>
           </div>
 
-          {findings.length > 0 && !isReceptionist ? (
-            <button
-              type="button"
-              onClick={handleClearAll}
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <Link
+              href={`/patients/${patientId}`}
+              prefetch={true}
               className="btn-secondary h-9 min-h-[36px] shrink-0 px-3 text-xs transition-all active:scale-[0.98]"
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Clear Chart</span>
-            </button>
-          ) : null}
+              <History className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>History</span>
+            </Link>
+
+            {findings.length > 0 && !isReceptionist ? (
+              <button
+                type="button"
+                onClick={handleClearAll}
+                className="btn-secondary h-9 min-h-[36px] shrink-0 px-3 text-xs transition-all active:scale-[0.98]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Clear Chart</span>
+              </button>
+            ) : null}
+          </div>
         </div>
 
         {/* Receptionist read-only guard */}
