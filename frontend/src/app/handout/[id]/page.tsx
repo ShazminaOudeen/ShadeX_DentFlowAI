@@ -151,6 +151,15 @@ export default function HandoutPage({ params, searchParams }: HandoutPageProps) 
               );
               window.open(shareUrl, "_blank", "noopener,noreferrer");
             }}
+            onCopyWhatsAppMessage={async () => {
+              try {
+                const summaryText = buildWhatsAppSummaryText(data, lang);
+                await navigator.clipboard.writeText(summaryText);
+                return true;
+              } catch {
+                return false;
+              }
+            }}
             onDownloadPdf={handleDownloadPdf}
             isGeneratingPdf={isGeneratingPdf}
           />

@@ -17,6 +17,8 @@ router = APIRouter(prefix="/follow-ups", tags=["Follow-Ups"])
 
 # Conservative lower bound of the 2–10 min manual charting baseline documented in README.md
 BASELINE_MANUAL_SECONDS = 120
+# Exclude abandoned/idle browser sessions longer than 5 minutes from the chairside average
+MAX_ACTIVE_CHARTING_SECONDS = 300
 
 
 def _now_iso_z() -> str:
@@ -28,12 +30,14 @@ def _build_lookup_maps() -> tuple[
     dict[str, dict[str, Any]],
     dict[str, dict[str, Any]],
     dict[str, list[dict[str, Any]]],
+    list[dict[str, Any]],
 ]:
     patients = {r["id"]: r for r in db.list_rows("patients")}
     quotes = {r["id"]: r for r in db.list_rows("quotes")}
+    all_consultations = db.list_rows("consultations")
 
     latest_consultation_by_patient: dict[str, dict[str, Any]] = {}
-    for row in db.list_rows("consultations"):
+    for row in all_consultations:
         pid = row.get("patient_id")
         if not pid:
             continue
@@ -47,7 +51,7 @@ def _build_lookup_maps() -> tuple[
         if cid:
             findings_by_consultation.setdefault(cid, []).append(finding)
 
-    return patients, quotes, latest_consultation_by_patient, findings_by_consultation
+    return patients, quotes, latest_consultation_by_patient, findings_by_consultation, all_consultations
 
 
 def _summarize_findings(
@@ -122,7 +126,7 @@ def list_followups(
         if status_filter == "all"
         else db.list_rows("follow_ups", {"status": status_filter})
     )
-    patients, quotes, latest_consultations, findings_by_consultation = _build_lookup_maps()
+    patients, quotes, latest_consultations, findings_by_consultation, _ = _build_lookup_maps()
     return [
         _enrich_followup(row, patients, quotes, latest_consultations, findings_by_consultation)
         for row in rows
@@ -133,7 +137,7 @@ def list_followups(
 def get_followup_summary():
     """Return dynamic KPI summary metrics for Screen 5 (/follow-up)."""
     all_rows = db.list_rows("follow_ups")
-    patients, quotes, latest_consultations, findings_by_consultation = _build_lookup_maps()
+    patients, quotes, latest_consultations, findings_by_consultation, all_consultations = _build_lookup_maps()
     enriched = [
         _enrich_followup(row, patients, quotes, latest_consultations, findings_by_consultation)
         for row in all_rows
@@ -154,8 +158,9 @@ def get_followup_summary():
 
     elapsed_values = [
         int(c["elapsed_seconds"])
-        for c in db.list_rows("consultations")
-        if isinstance(c.get("elapsed_seconds"), (int, float)) and c["elapsed_seconds"] > 0
+        for c in all_consultations
+        if isinstance(c.get("elapsed_seconds"), (int, float))
+        and 0 < c["elapsed_seconds"] <= MAX_ACTIVE_CHARTING_SECONDS
     ]
     avg_charting_seconds = (
         round(sum(elapsed_values) / len(elapsed_values), 1) if elapsed_values else None
@@ -187,7 +192,7 @@ def get_followup(followup_id: str):
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Follow-up '{followup_id}' not found.",
         )
-    patients, quotes, latest_consultations, findings_by_consultation = _build_lookup_maps()
+    patients, quotes, latest_consultations, findings_by_consultation, _ = _build_lookup_maps()
     return _enrich_followup(row, patients, quotes, latest_consultations, findings_by_consultation)
 
 
@@ -217,5 +222,5 @@ def update_followup(followup_id: str, payload: FollowUpUpdate):
             detail=f"Follow-up '{followup_id}' not found.",
         )
 
-    patients, quotes, latest_consultations, findings_by_consultation = _build_lookup_maps()
+    patients, quotes, latest_consultations, findings_by_consultation, _ = _build_lookup_maps()
     return _enrich_followup(updated, patients, quotes, latest_consultations, findings_by_consultation)

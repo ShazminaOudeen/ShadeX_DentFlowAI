@@ -28,6 +28,11 @@ CONFIDENCE_THRESHOLD = 0.75
 GEMINI_TIMEOUT_SECONDS = 5.0
 GROQ_TIMEOUT_SECONDS = 25.0
 
+_llm_http = httpx.Client(
+    timeout=GEMINI_TIMEOUT_SECONDS,
+    limits=httpx.Limits(max_connections=10, max_keepalive_connections=5),
+)
+
 GEMINI_MODELS = (
     "gemini-flash-lite-latest",
     "gemini-3-flash-preview",
@@ -49,7 +54,13 @@ Convert the dentist's spoken clinical note (in English, Sinhala, Tamil, or mixed
 NOTE: Browser speech-to-text often makes phonetic typos for dental terms in Sinhala/Tamil, e.g.:
 - "RCT" may appear as "ආසිටි", "ආශ්‍රිටි", "ஆசிட்", "ஆர் சி டி", "RC 10", "r c t"
 - "Zirconia Crown" may appear as "සර්කෝනියක් රවුම්", "සර් කෝණයක් රවුන්", "ජයකෝණයක් රවුම්", "செல்பொனியார்", "ஜெர்கானிக்", "சிர்கோனியா கிரீடம்"
-- "Scaling" may appear as "ස්කේලින්", "கேளிங்", "ஸ்கேட்டிங்", "ஸ்கேலிங்"
+- "Scaling" may appear as "ස්කේලින්", "ටාටාර්", "கேளிங்", "ஸ்கேட்டிங்", "ஸ்கேலிங்", "கல் படிவு", "லேசான கல் படிவு"
+- "Composite Filling" may appear as "කොම්පොසිට් පිරවුමක්", "පිරවුමක්", "காம்போசிட் நிரப்புதல்", "நிரப்புதல்", "பல் நிரப்புதல்"
+- "Deep caries" may appear as "ගැඹුරු ක්ෂය වීමක්", "ஆழமான சிதைவு", "சிதைவு", "பல் சிதைவு"
+- "Upper left" may appear as "ඉහළ වම්", "ඉහල වම්", "மேல் இடது", "மேல இடது"
+- Tamil ordinals like "6-ஆம்" = 6, "7-ஆம்" = 7, "1-ஆம்" = 1.
+- When both quadrant and tooth number are explicitly stated (e.g. "மேல் வலது 6-ஆம் பல்லில்" = 16, "கீழ் இடது 7-ஆம் பல்லுக்கு" = 37, "கீழ் இடது 1-ஆம் பல்லில்" = 31, "மேல் இடது 6-ஆம் பல்லில்" = 26), map that exact FDI number cleanly with confidence >= 0.90.
+- Do NOT output a separate "CAR" procedure on a tooth that already has "RCT", "CRN", "FIL", "EXT", or "CBU". Caries ("சிதைவு" / "ක්ෂය වීමක්") is the diagnosis, not a second billable line.
 - "Upper right" may appear as "ඉහළ දකුණු", "ඉහල දකුණා", "ඒ හාලා දකුණු", "மேல வலது", "மேல வழுத்து"
 - "Lower left" may appear as "පහළ වම්", "පහළවම්", "lower F", "கீழ் இடது", "கீழே எடுத்து", "கீழே ஏதாவது"
 Use clinical context to recover the dentist's true intent, while using confidence < 0.75 whenever a tooth number is genuinely unclear.
@@ -404,29 +415,28 @@ def _parse_with_gemini(transcript: str) -> VoiceParseResponse | None:
     try:
         body: dict[str, Any] | None = None
         last_err: Exception | None = None
-        with httpx.Client(timeout=GEMINI_TIMEOUT_SECONDS) as client:
-            for model in GEMINI_MODELS:
-                try:
-                    # Pass key in header (never in URL query string) so it never leaks into logs
-                    res = client.post(
-                        f"{GEMINI_BASE_URL}/{model}:generateContent",
-                        headers={"x-goog-api-key": settings.GEMINI_API_KEY},
-                        json=payload,
+        for model in GEMINI_MODELS:
+            try:
+                # Pass key in header (never in URL query string) so it never leaks into logs
+                res = _llm_http.post(
+                    f"{GEMINI_BASE_URL}/{model}:generateContent",
+                    headers={"x-goog-api-key": settings.GEMINI_API_KEY},
+                    json=payload,
+                )
+                if res.status_code >= 400:
+                    logger.warning(
+                        "Gemini model %s failed: HTTP %d — %s",
+                        model,
+                        res.status_code,
+                        res.text[:250],
                     )
-                    if res.status_code >= 400:
-                        logger.warning(
-                            "Gemini model %s failed: HTTP %d — %s",
-                            model,
-                            res.status_code,
-                            res.text[:250],
-                        )
-                        last_err = RuntimeError(f"HTTP {res.status_code}")
-                        continue
-                    body = res.json()
-                    break
-                except Exception as model_exc:
-                    last_err = model_exc
-                    logger.warning("Gemini model %s failed (%s).", model, model_exc)
+                    last_err = RuntimeError(f"HTTP {res.status_code}")
+                    continue
+                body = res.json()
+                break
+            except Exception as model_exc:
+                last_err = model_exc
+                logger.warning("Gemini model %s failed (%s).", model, model_exc)
 
         if body is None:
             raise last_err or RuntimeError("All Gemini models failed.")
@@ -460,11 +470,17 @@ def _parse_with_gemini(transcript: str) -> VoiceParseResponse | None:
             for f in findings
             if f.procedure_code in {"RCT", "FIL", "CRN", "EXT", "CBU"}
         }
-        findings = [
-            f
-            for f in findings
-            if not (f.procedure_code == "CAR" and f.tooth_fdi in definitive_teeth)
-        ]
+        deduped: list[ToothFindingParsed] = []
+        seen_pairs: set[tuple[int, str]] = set()
+        for f in findings:
+            if f.procedure_code == "CAR" and f.tooth_fdi in definitive_teeth:
+                continue
+            pair = (f.tooth_fdi, f.procedure_code)
+            if pair in seen_pairs:
+                continue
+            seen_pairs.add(pair)
+            deduped.append(f)
+        findings = deduped
 
         low_conf = _compute_low_confidence(findings)
         message = (
@@ -585,34 +601,33 @@ def _parse_with_groq_llm(transcript: str) -> VoiceParseResponse | None:
         return None
 
     try:
-        with httpx.Client(timeout=GEMINI_TIMEOUT_SECONDS) as client:
-            for model in GROQ_LLM_MODELS:
-                payload = {
-                    "model": model,
-                    "temperature": 0.1,
-                    "messages": [
-                        {"role": "system", "content": SYSTEM_PROMPT},
-                        {"role": "user", "content": transcript},
-                    ],
-                }
-                res = client.post(
-                    GROQ_CHAT_ENDPOINT,
-                    headers={"Authorization": f"Bearer {settings.GROQ_API_KEY}"},
-                    json=payload,
+        for model in GROQ_LLM_MODELS:
+            payload = {
+                "model": model,
+                "temperature": 0.1,
+                "messages": [
+                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "user", "content": transcript},
+                ],
+            }
+            res = _llm_http.post(
+                GROQ_CHAT_ENDPOINT,
+                headers={"Authorization": f"Bearer {settings.GROQ_API_KEY}"},
+                json=payload,
+            )
+            if res.status_code >= 400:
+                logger.warning(
+                    "Groq model %s failed: HTTP %d — %s",
+                    model,
+                    res.status_code,
+                    res.text[:200],
                 )
-                if res.status_code >= 400:
-                    logger.warning(
-                        "Groq model %s failed: HTTP %d — %s",
-                        model,
-                        res.status_code,
-                        res.text[:200],
-                    )
-                    continue
-                body = res.json()
-                text = body["choices"][0]["message"]["content"]
-                result = _build_response_from_llm_json(text, transcript, "groq-llm")
-                if result is not None:
-                    return result
+                continue
+            body = res.json()
+            text = body["choices"][0]["message"]["content"]
+            result = _build_response_from_llm_json(text, transcript, "groq-llm")
+            if result is not None:
+                return result
         return None
     except Exception as exc:
         logger.warning("Groq LLM parse failed (%s) — falling back to regex parser.", exc)
