@@ -3,8 +3,33 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Loader2, Mic, Play, Square } from "lucide-react";
 import type { SampleVoiceClip } from "@/lib/api";
+import type { LanguageCode } from "@/lib/types";
 
 export type VoiceState = "ready" | "listening" | "parsing" | "mapped";
+
+const FALLBACK_SAMPLE_AUDIO: Record<string, Record<LanguageCode, string>> = {
+  sample_rct_crown: {
+    en: "/samples/rct_en.ogg",
+    si: "/samples/rct_si.ogg",
+    ta: "/samples/rct_ta.ogg",
+  },
+  sample_scaling_filling: {
+    en: "/samples/scl_en.ogg",
+    si: "/samples/scl_si.ogg",
+    ta: "/samples/scl_ta.ogg",
+  },
+  sample_low_confidence: {
+    en: "/samples/low_en.ogg",
+    si: "/samples/low_si.ogg",
+    ta: "/samples/low_ta.ogg",
+  },
+};
+
+function toLangCode(micLang: "en-US" | "si-LK" | "ta-IN"): LanguageCode {
+  if (micLang === "si-LK") return "si";
+  if (micLang === "ta-IN") return "ta";
+  return "en";
+}
 
 interface SpeechRecognitionAlternativeLike {
   transcript: string;
@@ -47,7 +72,11 @@ interface VoiceCaptureProps {
   onStartVoice: () => void;
   onLiveTranscript: (text: string) => void;
   onSubmitTranscript: (text: string) => void;
-  onPlaySample: (clip: SampleVoiceClip) => void;
+  onPlaySample: (
+    clip: SampleVoiceClip,
+    selectedTranscript?: string,
+    waitForAudio?: Promise<void>
+  ) => void;
   onProceedQuote: () => void;
   /** Increment to trigger mic re-listen from Recovery Banner */
   respeakTrigger?: number;
@@ -73,11 +102,28 @@ export function VoiceCapture({
   readOnly = false,
 }: VoiceCaptureProps) {
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const sampleAudioRef = useRef<HTMLAudioElement | null>(null);
+  const resolveSampleAudioRef = useRef<(() => void) | null>(null);
   const finalTranscriptRef = useRef("");
   const [speechSupported, setSpeechSupported] = useState(true);
   const [micNote, setMicNote] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
+  const [isPlayingSample, setIsPlayingSample] = useState(false);
   const [micLang, setMicLang] = useState<"en-US" | "si-LK" | "ta-IN">("en-US");
+
+  const stopSampleAudio = () => {
+    if (sampleAudioRef.current) {
+      sampleAudioRef.current.pause();
+      sampleAudioRef.current.currentTime = 0;
+      sampleAudioRef.current = null;
+    }
+    if (resolveSampleAudioRef.current) {
+      const done = resolveSampleAudioRef.current;
+      resolveSampleAudioRef.current = null;
+      done();
+    }
+    setIsPlayingSample(false);
+  };
 
   useEffect(() => {
     const win = window as WindowWithSpeech;
@@ -86,8 +132,94 @@ export function VoiceCapture({
     );
     return () => {
       recognitionRef.current?.stop();
+      if (sampleAudioRef.current) {
+        sampleAudioRef.current.pause();
+        sampleAudioRef.current = null;
+      }
+      if (resolveSampleAudioRef.current) {
+        resolveSampleAudioRef.current();
+        resolveSampleAudioRef.current = null;
+      }
     };
   }, []);
+
+  const handlePlaySampleClick = (clip: SampleVoiceClip) => {
+    if (isPlayingSample) {
+      stopSampleAudio();
+      return;
+    }
+
+    stopSampleAudio();
+    const langCode = toLangCode(micLang);
+    const audioUrl =
+      clip.audio_urls?.[langCode] ?? FALLBACK_SAMPLE_AUDIO[clip.id]?.[langCode];
+    const selectedTranscript = clip.transcripts?.[langCode] ?? clip.transcript;
+
+    // Parse in parallel while audio plays, reveal words in sync with audio progress,
+    // and resolve this gate when playback ends (or on Stop / error / safety timeout).
+    const words = selectedTranscript.trim().split(/\s+/).filter(Boolean);
+    let waitForAudio: Promise<void> | undefined;
+    if (audioUrl && typeof Audio !== "undefined") {
+      onLiveTranscript("");
+      waitForAudio = new Promise<void>((resolve) => {
+        let settled = false;
+        let safetyTimer: number | null = null;
+        const scheduleSafety = (ms: number) => {
+          if (safetyTimer !== null) window.clearTimeout(safetyTimer);
+          safetyTimer = window.setTimeout(finish, ms);
+        };
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          if (safetyTimer !== null) {
+            window.clearTimeout(safetyTimer);
+            safetyTimer = null;
+          }
+          if (resolveSampleAudioRef.current === finish) {
+            resolveSampleAudioRef.current = null;
+          }
+          sampleAudioRef.current = null;
+          setIsPlayingSample(false);
+          onLiveTranscript(selectedTranscript);
+          resolve();
+        };
+        resolveSampleAudioRef.current = finish;
+        scheduleSafety(15000);
+
+        try {
+          const audio = new Audio();
+          audio.preload = "auto";
+          audio.src = audioUrl;
+          audio.onloadedmetadata = () => {
+            if (Number.isFinite(audio.duration) && audio.duration > 0) {
+              scheduleSafety(Math.ceil(audio.duration * 1000) + 1200);
+            }
+          };
+          audio.ontimeupdate = () => {
+            if (settled || words.length === 0) return;
+            const duration =
+              Number.isFinite(audio.duration) && audio.duration > 0
+                ? audio.duration
+                : 0;
+            if (!duration) return;
+            const ratio = Math.min(1, Math.max(0, audio.currentTime / duration));
+            const visibleCount = Math.max(1, Math.ceil(words.length * ratio));
+            onLiveTranscript(words.slice(0, visibleCount).join(" "));
+          };
+          audio.onended = finish;
+          audio.onerror = finish;
+          sampleAudioRef.current = audio;
+          setIsPlayingSample(true);
+          audio.load();
+          void audio.play().catch(finish);
+        } catch {
+          finish();
+        }
+      });
+    }
+
+    onPlaySample(clip, selectedTranscript, waitForAudio);
+  };
 
   const stopRecording = () => {
     recognitionRef.current?.stop();
@@ -95,6 +227,7 @@ export function VoiceCapture({
   };
 
   const startRecording = () => {
+    stopSampleAudio();
     const win = window as WindowWithSpeech;
     const Ctor = win.SpeechRecognition || win.webkitSpeechRecognition;
     if (!Ctor) {
@@ -170,9 +303,11 @@ export function VoiceCapture({
 
   const statusText = isRecording
     ? "Listening · Speak findings clearly"
-    : voiceState === "parsing"
-      ? "Mapping to FDI chart..."
-      : voiceState === "mapped"
+    : isPlayingSample
+      ? "Playing sample voice note..."
+      : voiceState === "parsing"
+        ? "Mapping to FDI chart..."
+        : voiceState === "mapped"
         ? lowConfidence
           ? "Low confidence · Review findings"
           : `Mapped ${findingsCount} finding${findingsCount === 1 ? "" : "s"}${
@@ -259,7 +394,10 @@ export function VoiceCapture({
                   role="radio"
                   aria-checked={micLang === opt.code}
                   title={opt.title}
-                  onClick={() => setMicLang(opt.code)}
+                  onClick={() => {
+                    stopSampleAudio();
+                    setMicLang(opt.code);
+                  }}
                   className={`h-full rounded px-2 transition-colors ${
                     micLang === opt.code
                       ? "bg-brand text-white"
@@ -280,7 +418,10 @@ export function VoiceCapture({
                   id="sample-clip-select"
                   value={activeSample.id}
                   disabled={readOnly}
-                  onChange={(e) => onSelectSampleId(e.target.value)}
+                  onChange={(e) => {
+                    stopSampleAudio();
+                    onSelectSampleId(e.target.value);
+                  }}
                   className="h-10 max-w-[230px] rounded-md border border-slate-700 bg-slate-900 px-2.5 text-xs text-slate-100 focus:border-teal-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {samples.map((clip) => (
@@ -292,12 +433,25 @@ export function VoiceCapture({
 
                 <button
                   type="button"
-                  disabled={readOnly || voiceState === "parsing"}
-                  onClick={() => onPlaySample(activeSample)}
-                  className="inline-flex h-10 min-h-touch items-center gap-1.5 rounded-md border border-slate-600 bg-slate-800 px-3 text-xs font-medium text-white transition-all hover:bg-slate-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={readOnly || (voiceState === "parsing" && !isPlayingSample)}
+                  onClick={() => handlePlaySampleClick(activeSample)}
+                  className={`inline-flex h-10 min-h-touch items-center gap-1.5 rounded-md border px-3 text-xs font-medium text-white transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${
+                    isPlayingSample
+                      ? "border-teal-400 bg-teal-700 hover:bg-teal-800"
+                      : "border-slate-600 bg-slate-800 hover:bg-slate-700"
+                  }`}
                 >
-                  <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                  <span>Play Sample Voice Note</span>
+                  {isPlayingSample ? (
+                    <>
+                      <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                      <span>Stop Sample Audio</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                      <span>Play Sample Voice Note</span>
+                    </>
+                  )}
                 </button>
               </div>
             ) : null}

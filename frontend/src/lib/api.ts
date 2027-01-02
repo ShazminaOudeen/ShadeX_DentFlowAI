@@ -16,6 +16,8 @@ export interface SampleVoiceClip {
   description: string;
   expected_low_confidence: boolean;
   transcript: string;
+  transcripts?: Partial<Record<LanguageCode, string>>;
+  audio_urls?: Partial<Record<LanguageCode, string>>;
 }
 
 export interface CreateWalkInPayload {
@@ -184,6 +186,16 @@ export const FALLBACK_SAMPLES: SampleVoiceClip[] = [
     expected_low_confidence: false,
     transcript:
       "Upper right 6 deep distal caries, advise RCT and zirconia crown. Lower left 7 mild calculus, schedule scaling.",
+    transcripts: {
+      en: "Upper right 6 deep distal caries, advise RCT and zirconia crown. Lower left 7 mild calculus, schedule scaling.",
+      si: "ඉහළ දකුණු 6 දතේ ගැඹුරු ක්ෂය වීමක්, RCT සහ සර්කෝනියා කිරීටයක් නිර්දේශ කරන්න. පහළ වම් 7 දතට ස්කේලින් දාන්න.",
+      ta: "மேல் வலது 6-ஆம் பல்லில் ஆழமான சிதைவு, RCT மற்றும் சிர்கோனியா கிரீடம் பரிந்துரைக்கவும். கீழ் இடது 7-ஆம் பல்லுக்கு ஸ்கேலிங் திட்டமிடவும்.",
+    },
+    audio_urls: {
+      en: "/samples/rct_en.ogg",
+      si: "/samples/rct_si.ogg",
+      ta: "/samples/rct_ta.ogg",
+    },
   },
   {
     id: "sample_scaling_filling",
@@ -192,6 +204,16 @@ export const FALLBACK_SAMPLES: SampleVoiceClip[] = [
     expected_low_confidence: false,
     transcript:
       "Lower left 1 mild calculus, schedule scaling and polishing. Upper left 6 occlusal caries, advise composite filling.",
+    transcripts: {
+      en: "Lower left 1 mild calculus, schedule scaling and polishing. Upper left 6 occlusal caries, advise composite filling.",
+      si: "පහළ වම් 1 දතේ මෘදු ටාටාර්, ස්කේලින් දාන්න. ඉහළ වම් 6 දතේ ක්ෂය වීමක්, කොම්පොසිට් පිරවුමක් කරන්න.",
+      ta: "கீழ் இடது 1-ஆம் பல்லில் லேசான கல் படிவு, ஸ்கேலிங் செய்யவும். மேல் இடது 6-ஆம் பல்லில் சிதைவு, காம்போசிட் நிரப்புதல் போடவும்.",
+    },
+    audio_urls: {
+      en: "/samples/scl_en.ogg",
+      si: "/samples/scl_si.ogg",
+      ta: "/samples/scl_ta.ogg",
+    },
   },
   {
     id: "sample_low_confidence",
@@ -200,6 +222,16 @@ export const FALLBACK_SAMPLES: SampleVoiceClip[] = [
     expected_low_confidence: true,
     transcript:
       "Patient says something hurts near the back tooth, maybe needs a filling or checkup, hard to see clearly.",
+    transcripts: {
+      en: "Patient says something hurts near the back tooth, maybe needs a filling or checkup, hard to see clearly.",
+      si: "පිටුපස දතක් රිදෙනවා කියලා රෝගියා කියනවා, පිරවුමක් ඕන වෙන්න පුළුවන්, හරියටම පේන්නේ නැහැ.",
+      ta: "பின்னால் உள்ள பல்லில் வலி என்கிறார், நிரப்புதல் தேவைப்படலாம், சரியாகத் தெரியவில்லை.",
+    },
+    audio_urls: {
+      en: "/samples/low_en.ogg",
+      si: "/samples/low_si.ogg",
+      ta: "/samples/low_ta.ogg",
+    },
   },
 ];
 
