@@ -140,42 +140,41 @@ export default function ChartPage() {
     }
   }, [patientId, syncPatient]);
 
-  // Load patient, fees, and sample clips
+  // Load patient, fees, and sample clips in parallel for faster operatory load
   useEffect(() => {
     let active = true;
     (async () => {
-      try {
-        const p = await fetchPatient(patientId);
-        if (active) setPatient(p);
-      } catch {
-        if (active) {
-          setPatient({
-            id: patientId,
-            full_name: patientId === "p_001" ? "Kasun Perera" : `Patient ${patientId}`,
-            phone: "94770000101",
-            preferred_lang: "si",
-            allergy_note: patientId === "p_001" ? "Penicillin" : null,
-            status: "in_chair",
-            chair_id: chairLabel,
-            created_at: new Date().toISOString(),
-          });
-          setOfflineNote("Showing offline demo profile — API unreachable.");
-        }
+      const [patientRes, feesRes, clipsRes] = await Promise.allSettled([
+        fetchPatient(patientId),
+        fetchFees(),
+        fetchSampleVoiceClips(),
+      ]);
+
+      if (!active) return;
+
+      if (patientRes.status === "fulfilled") {
+        setPatient(patientRes.value);
+      } else {
+        setPatient({
+          id: patientId,
+          full_name: patientId === "p_001" ? "Kasun Perera" : `Patient ${patientId}`,
+          phone: "94770000101",
+          preferred_lang: "si",
+          allergy_note: patientId === "p_001" ? "Penicillin" : null,
+          status: "in_chair",
+          chair_id: chairLabel,
+          created_at: new Date().toISOString(),
+        });
+        setOfflineNote("Showing offline demo profile — API unreachable.");
       }
-      try {
-        const feeRows = await fetchFees();
-        if (active && feeRows.length > 0) setFees(feeRows);
-      } catch {
-        // keep FALLBACK_FEES
+
+      if (feesRes.status === "fulfilled" && feesRes.value.length > 0) {
+        setFees(feesRes.value);
       }
-      try {
-        const clipRows = await fetchSampleVoiceClips();
-        if (active && clipRows.length > 0) {
-          setSamples(clipRows);
-          setSelectedSampleId(clipRows[0].id);
-        }
-      } catch {
-        // keep FALLBACK_SAMPLES
+
+      if (clipsRes.status === "fulfilled" && clipsRes.value.length > 0) {
+        setSamples(clipsRes.value);
+        setSelectedSampleId(clipsRes.value[0].id);
       }
     })();
     return () => {

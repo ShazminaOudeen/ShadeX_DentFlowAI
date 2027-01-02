@@ -28,6 +28,11 @@ CONFIDENCE_THRESHOLD = 0.75
 GEMINI_TIMEOUT_SECONDS = 5.0
 GROQ_TIMEOUT_SECONDS = 25.0
 
+_llm_http = httpx.Client(
+    timeout=GEMINI_TIMEOUT_SECONDS,
+    limits=httpx.Limits(max_connections=10, max_keepalive_connections=5),
+)
+
 GEMINI_MODELS = (
     "gemini-flash-lite-latest",
     "gemini-3-flash-preview",
@@ -410,29 +415,28 @@ def _parse_with_gemini(transcript: str) -> VoiceParseResponse | None:
     try:
         body: dict[str, Any] | None = None
         last_err: Exception | None = None
-        with httpx.Client(timeout=GEMINI_TIMEOUT_SECONDS) as client:
-            for model in GEMINI_MODELS:
-                try:
-                    # Pass key in header (never in URL query string) so it never leaks into logs
-                    res = client.post(
-                        f"{GEMINI_BASE_URL}/{model}:generateContent",
-                        headers={"x-goog-api-key": settings.GEMINI_API_KEY},
-                        json=payload,
+        for model in GEMINI_MODELS:
+            try:
+                # Pass key in header (never in URL query string) so it never leaks into logs
+                res = _llm_http.post(
+                    f"{GEMINI_BASE_URL}/{model}:generateContent",
+                    headers={"x-goog-api-key": settings.GEMINI_API_KEY},
+                    json=payload,
+                )
+                if res.status_code >= 400:
+                    logger.warning(
+                        "Gemini model %s failed: HTTP %d — %s",
+                        model,
+                        res.status_code,
+                        res.text[:250],
                     )
-                    if res.status_code >= 400:
-                        logger.warning(
-                            "Gemini model %s failed: HTTP %d — %s",
-                            model,
-                            res.status_code,
-                            res.text[:250],
-                        )
-                        last_err = RuntimeError(f"HTTP {res.status_code}")
-                        continue
-                    body = res.json()
-                    break
-                except Exception as model_exc:
-                    last_err = model_exc
-                    logger.warning("Gemini model %s failed (%s).", model, model_exc)
+                    last_err = RuntimeError(f"HTTP {res.status_code}")
+                    continue
+                body = res.json()
+                break
+            except Exception as model_exc:
+                last_err = model_exc
+                logger.warning("Gemini model %s failed (%s).", model, model_exc)
 
         if body is None:
             raise last_err or RuntimeError("All Gemini models failed.")
@@ -597,34 +601,33 @@ def _parse_with_groq_llm(transcript: str) -> VoiceParseResponse | None:
         return None
 
     try:
-        with httpx.Client(timeout=GEMINI_TIMEOUT_SECONDS) as client:
-            for model in GROQ_LLM_MODELS:
-                payload = {
-                    "model": model,
-                    "temperature": 0.1,
-                    "messages": [
-                        {"role": "system", "content": SYSTEM_PROMPT},
-                        {"role": "user", "content": transcript},
-                    ],
-                }
-                res = client.post(
-                    GROQ_CHAT_ENDPOINT,
-                    headers={"Authorization": f"Bearer {settings.GROQ_API_KEY}"},
-                    json=payload,
+        for model in GROQ_LLM_MODELS:
+            payload = {
+                "model": model,
+                "temperature": 0.1,
+                "messages": [
+                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "user", "content": transcript},
+                ],
+            }
+            res = _llm_http.post(
+                GROQ_CHAT_ENDPOINT,
+                headers={"Authorization": f"Bearer {settings.GROQ_API_KEY}"},
+                json=payload,
+            )
+            if res.status_code >= 400:
+                logger.warning(
+                    "Groq model %s failed: HTTP %d — %s",
+                    model,
+                    res.status_code,
+                    res.text[:200],
                 )
-                if res.status_code >= 400:
-                    logger.warning(
-                        "Groq model %s failed: HTTP %d — %s",
-                        model,
-                        res.status_code,
-                        res.text[:200],
-                    )
-                    continue
-                body = res.json()
-                text = body["choices"][0]["message"]["content"]
-                result = _build_response_from_llm_json(text, transcript, "groq-llm")
-                if result is not None:
-                    return result
+                continue
+            body = res.json()
+            text = body["choices"][0]["message"]["content"]
+            result = _build_response_from_llm_json(text, transcript, "groq-llm")
+            if result is not None:
+                return result
         return None
     except Exception as exc:
         logger.warning("Groq LLM parse failed (%s) — falling back to regex parser.", exc)
