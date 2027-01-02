@@ -24,10 +24,14 @@ interface HandoutPageProps {
   params: {
     id: string;
   };
+  searchParams?: {
+    quote?: string;
+  };
 }
 
-export default function HandoutPage({ params }: HandoutPageProps) {
+export default function HandoutPage({ params, searchParams }: HandoutPageProps) {
   const patientId = decodeURIComponent(params.id);
+  const requestedQuoteId = searchParams?.quote?.trim() || null;
   const sheetRef = useRef<HTMLDivElement>(null);
 
   const [result, setResult] = useState<HandoutResult | null>(null);
@@ -45,7 +49,7 @@ export default function HandoutPage({ params }: HandoutPageProps) {
     setPdfSavedInfo(null);
     setPdfError(null);
 
-    getHandoutData(patientId).then((fetched) => {
+    getHandoutData(patientId, requestedQuoteId).then((fetched) => {
       if (!active) return;
       setResult(fetched);
       if (fetched.status === "ok") {
@@ -56,7 +60,7 @@ export default function HandoutPage({ params }: HandoutPageProps) {
     return () => {
       active = false;
     };
-  }, [patientId]);
+  }, [patientId, requestedQuoteId]);
 
   const handleDownloadPdf = useCallback(async () => {
     if (!result || result.status !== "ok" || !sheetRef.current) return;

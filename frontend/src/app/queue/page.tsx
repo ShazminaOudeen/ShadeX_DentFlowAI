@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clock,
   FileText,
+  History,
   Loader2,
   Mic,
   Plus,
@@ -452,27 +453,38 @@ export default function QueuePage() {
                     </select>
                   </div>
 
-                  {isReceptionist ? (
+                  <div className="flex flex-wrap items-center gap-2">
                     <Link
-                      href={`/handout/${patient.id}`}
+                      href={`/patients/${patient.id}`}
                       prefetch={true}
-                      className="btn-secondary h-10 min-h-touch px-3.5 text-xs transition-all active:scale-[0.98] sm:text-sm"
+                      className="btn-secondary h-10 min-h-touch px-3 text-xs transition-all active:scale-[0.98]"
                     >
-                      <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>View Handout</span>
-                      <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <History className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>History</span>
                     </Link>
-                  ) : (
-                    <Link
-                      href={`/chart/${patient.id}`}
-                      prefetch={true}
-                      className="btn-primary h-10 min-h-touch px-3.5 text-xs transition-all active:scale-[0.98] sm:text-sm"
-                    >
-                      <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>Launch Charting</span>
-                      <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    </Link>
-                  )}
+
+                    {isReceptionist ? (
+                      <Link
+                        href={`/handout/${patient.id}`}
+                        prefetch={true}
+                        className="btn-secondary h-10 min-h-touch px-3.5 text-xs transition-all active:scale-[0.98] sm:text-sm"
+                      >
+                        <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>View Handout</span>
+                        <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      </Link>
+                    ) : (
+                      <Link
+                        href={`/chart/${patient.id}`}
+                        prefetch={true}
+                        className="btn-primary h-10 min-h-touch px-3.5 text-xs transition-all active:scale-[0.98] sm:text-sm"
+                      >
+                        <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>Launch Charting</span>
+                        <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      </Link>
+                    )}
+                  </div>
                 </div>
               </article>
             );

@@ -1,6 +1,7 @@
 "use client";
 
-import { Lock, WifiOff } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Lock, WifiOff } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
 import { AllergyPill } from "@/components/StatusBadge";
 import {
@@ -23,13 +24,30 @@ export function HandoutHeader({
   onSelectLang,
   isOfflineFallback,
 }: HandoutHeaderProps) {
+  const router = useRouter();
   const ui = HANDOUT_UI_STRINGS[lang];
 
   return (
     <header className="no-print mx-auto w-full max-w-[1220px]">
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/90 bg-white px-4 py-3.5 shadow-sm sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-        {/* Left: Tooth emblem + title + patient & clinic subtitle */}
-        <div className="flex min-w-0 items-start gap-3.5 sm:items-center">
+        {/* Left: Back button + Tooth emblem + title + patient & clinic subtitle */}
+        <div className="flex min-w-0 items-start gap-3 sm:items-center">
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof window !== "undefined" && window.history.length > 1) {
+                router.back();
+              } else {
+                router.push(`/patients/${patient.id}`);
+              }
+            }}
+            aria-label="Go back"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 transition-all hover:bg-slate-100 hover:text-slate-900 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-handout-teal/40"
+          >
+            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline">Back</span>
+          </button>
+
           <BrandMark size="lg" />
 
           <div className="min-w-0 flex-1">

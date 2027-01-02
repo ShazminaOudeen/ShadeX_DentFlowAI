@@ -204,3 +204,19 @@ class FollowUpSummaryOut(BaseModel):
     multi_visit_lkr_pipeline: int = 0
     remaining_visits_lkr: int = 0
     counts: FollowUpStatusCounts = Field(default_factory=FollowUpStatusCounts)
+
+
+class ConsultationHistoryItem(BaseModel):
+    id: str
+    patient_id: str
+    raw_transcript: str = ""
+    elapsed_seconds: int = 0
+    created_at: str
+    findings: list[ToothFindingOut] = Field(default_factory=list)
+
+
+class PatientHistoryOut(BaseModel):
+    patient: PatientOut
+    consultations: list[ConsultationHistoryItem] = Field(default_factory=list)
+    quotes: list[QuoteOut] = Field(default_factory=list)
+    follow_ups: list[FollowUpOut] = Field(default_factory=list)

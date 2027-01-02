@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Query, status
 
 from app.core.db import db
 from app.core.schemas import QuoteContextOut, QuoteCreate, QuoteOut
@@ -9,9 +9,77 @@ from app.core.schemas import QuoteContextOut, QuoteCreate, QuoteOut
 router = APIRouter(prefix="/quotes", tags=["Quotes"])
 
 
+def _parse_iso_seconds(value: str | None) -> float | None:
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+def _dedupe_findings(rows: list[dict]) -> list[dict]:
+    """Remove exact duplicate rows saved by legacy pre-fix quote updates."""
+    seen: set[tuple[int, str, int, int]] = set()
+    unique: list[dict] = []
+    for row in rows:
+        key = (
+            int(row.get("tooth_fdi") or 0),
+            str(row.get("procedure_code") or "").upper(),
+            int(row.get("visit_stage") or 1),
+            int(row.get("fee_lkr") or 0),
+        )
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(row)
+    return unique
+
+
+def _match_consultation_for_quote(
+    quote: dict,
+    consultations: list[dict],
+    findings_by_cid: dict[str, list[dict]],
+) -> dict | None:
+    if not consultations:
+        return None
+
+    quote_ts = _parse_iso_seconds(quote.get("approved_at"))
+    # 1. Match consultation created within 10s of this quote approval (exact snapshot written by POST /quotes)
+    if quote_ts is not None:
+        closest = min(
+            consultations,
+            key=lambda c: abs((_parse_iso_seconds(c.get("created_at")) or 0.0) - quote_ts),
+        )
+        closest_ts = _parse_iso_seconds(closest.get("created_at"))
+        if closest_ts is not None and abs(closest_ts - quote_ts) <= 10.0:
+            return closest
+
+    # 2. Otherwise match by exact gross fee sum against stored consultation findings (handles seeded/legacy quotes)
+    expected_gross = int(quote.get("total_lkr") or 0) + int(quote.get("adjustment_lkr") or 0)
+    for c in consultations:
+        c_sum = sum(int(f.get("fee_lkr") or 0) for f in findings_by_cid.get(c["id"], []))
+        if c_sum == expected_gross:
+            return c
+
+    # 3. Final fallback: closest earlier consultation, else latest
+    if quote_ts is not None:
+        earlier = [
+            c
+            for c in consultations
+            if (_parse_iso_seconds(c.get("created_at")) or 0.0) <= quote_ts
+        ]
+        if earlier:
+            return earlier[-1]
+    return consultations[-1]
+
+
 @router.get("/{patient_id}", response_model=QuoteContextOut)
-def get_quote_context(patient_id: str):
-    """Fetch patient info, latest consultation findings, and any existing quote."""
+def get_quote_context(
+    patient_id: str,
+    quote_id: str | None = Query(default=None),
+):
+    """Fetch patient info, consultation findings, and latest (or specified quote_id) quote."""
     patient = db.get_row("patients", "id", patient_id)
     if not patient:
         raise HTTPException(
@@ -23,25 +91,44 @@ def get_quote_context(patient_id: str):
         db.list_rows("consultations", {"patient_id": patient_id}),
         key=lambda r: r.get("created_at") or "",
     )
-    latest_consultation = consultations[-1] if consultations else None
-
-    findings = []
-    elapsed_seconds = 0
-    if latest_consultation:
-        elapsed_seconds = int(latest_consultation.get("elapsed_seconds", 0))
-        findings = db.list_rows(
-            "tooth_findings", {"consultation_id": latest_consultation["id"]}
-        )
-
     quotes = sorted(
         db.list_rows("quotes", {"patient_id": patient_id}),
         key=lambda r: r.get("approved_at") or "",
     )
-    latest_quote = quotes[-1] if quotes else None
+
+    selected_quote = None
+    if quote_id:
+        selected_quote = next((q for q in quotes if q["id"] == quote_id), None)
+        if not selected_quote:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Quote '{quote_id}' not found for patient '{patient_id}'.",
+            )
+    elif quotes:
+        selected_quote = quotes[-1]
+
+    all_findings = db.list_rows("tooth_findings")
+    findings_by_cid: dict[str, list[dict]] = {}
+    for row in all_findings:
+        cid = row.get("consultation_id")
+        if cid:
+            findings_by_cid.setdefault(cid, []).append(row)
+
+    matched_consultation = (
+        _match_consultation_for_quote(selected_quote, consultations, findings_by_cid)
+        if selected_quote
+        else (consultations[-1] if consultations else None)
+    )
+
+    findings = []
+    elapsed_seconds = 0
+    if matched_consultation:
+        elapsed_seconds = int(matched_consultation.get("elapsed_seconds", 0))
+        findings = _dedupe_findings(findings_by_cid.get(matched_consultation["id"], []))
 
     return {
         "patient": patient,
-        "quote": latest_quote,
+        "quote": selected_quote,
         "findings": findings,
         "elapsed_seconds": elapsed_seconds,
     }

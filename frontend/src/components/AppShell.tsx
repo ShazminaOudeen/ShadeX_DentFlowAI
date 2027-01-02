@@ -45,6 +45,7 @@ export function AppShell({
     { label: "Quote", href: `/quote/${patientId}`, match: "/quote", restrictedForReceptionist: true },
     { label: "Handout", href: `/handout/${patientId}`, match: "/handout", restrictedForReceptionist: false },
     { label: "Follow-Up", href: "/follow-up", match: "/follow-up", restrictedForReceptionist: false },
+    { label: "Fees", href: "/fees", match: "/fees", restrictedForReceptionist: true },
   ];
 
   const hasElapsed = typeof resolvedSeconds === "number" && resolvedSeconds >= 0;
