@@ -10,14 +10,17 @@ import {
 } from "react";
 
 const STORAGE_KEY = "dentflow_chairside_timer_v1";
+const MAX_STALE_SECONDS = 1800;
 
 interface PersistedTimerState {
+  patientId: string | null;
   startedAtMs: number | null;
   elapsedSeconds: number | null;
   isStopped: boolean;
 }
 
 const EMPTY_PERSISTED: PersistedTimerState = {
+  patientId: null,
   startedAtMs: null,
   elapsedSeconds: null,
   isStopped: false,
@@ -33,6 +36,10 @@ function readPersistedTimer(): PersistedTimerState {
     const raw = window.sessionStorage.getItem(STORAGE_KEY);
     if (!raw) return EMPTY_PERSISTED;
     const parsed = JSON.parse(raw) as Partial<PersistedTimerState>;
+    const patientId =
+      typeof parsed.patientId === "string" && parsed.patientId.trim()
+        ? parsed.patientId
+        : null;
     const startedAtMs =
       typeof parsed.startedAtMs === "number" && Number.isFinite(parsed.startedAtMs)
         ? parsed.startedAtMs
@@ -44,7 +51,7 @@ function readPersistedTimer(): PersistedTimerState {
         ? Math.floor(parsed.elapsedSeconds)
         : null;
     const isStopped = Boolean(parsed.isStopped);
-    return { startedAtMs, elapsedSeconds, isStopped };
+    return { patientId, startedAtMs, elapsedSeconds, isStopped };
   } catch {
     return EMPTY_PERSISTED;
   }
@@ -68,16 +75,20 @@ function writePersistedTimer(state: PersistedTimerState): void {
 }
 
 export interface ChairsideTimerContextValue {
+  /** Patient ID currently associated with this timer (null when idle) */
+  patientId: string | null;
   /** Elapsed seconds since Voice Start (null when timer is idle) */
   elapsedSeconds: number | null;
   /** True while counting up between Voice Start (Screen 2) and Quote Approved (Screen 3) */
   isRunning: boolean;
   /** True once stop() has been called on quote approval */
   isStopped: boolean;
-  /** Start the timer from 0s (or keep running if already active unless restart=true) */
-  start: (restart?: boolean) => void;
+  /** Start the timer from 0s (or keep running if already active for same patient unless restart=true) */
+  start: (restart?: boolean, forPatientId?: string) => void;
+  /** Reset timer to idle when switching to a different patient */
+  syncPatient: (nextPatientId: string) => void;
   /** Stop the timer, freeze elapsed seconds, and return the final count */
-  stop: (fallbackSeconds?: number) => number | null;
+  stop: (fallbackSeconds?: number, forPatientId?: string) => number | null;
   /** Resume a previously stopped timer (e.g. if quote approval API fails) */
   resume: () => void;
   /** Clear the timer back to idle ("≤90s") */
@@ -98,11 +109,12 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     const saved = readPersistedTimer();
     if (saved.startedAtMs !== null && !saved.isStopped) {
       const elapsed = computeElapsed(saved.startedAtMs);
-      if (elapsed > 1800) {
+      if (elapsed > MAX_STALE_SECONDS) {
         writePersistedTimer(EMPTY_PERSISTED);
         setState(EMPTY_PERSISTED);
       } else {
         setState({
+          patientId: saved.patientId,
           startedAtMs: saved.startedAtMs,
           elapsedSeconds: elapsed,
           isStopped: false,
@@ -135,12 +147,15 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearInterval(interval);
   }, [hydrated, isRunning, state.startedAtMs]);
 
-  const start = useCallback((restart = false) => {
+  const start = useCallback((restart = false, forPatientId?: string) => {
     setState((prev) => {
-      if (!restart && prev.startedAtMs !== null && !prev.isStopped) {
+      const samePatient =
+        !forPatientId || !prev.patientId || prev.patientId === forPatientId;
+      if (!restart && samePatient && prev.startedAtMs !== null && !prev.isStopped) {
         return prev;
       }
       const next: PersistedTimerState = {
+        patientId: forPatientId ?? prev.patientId,
         startedAtMs: Date.now(),
         elapsedSeconds: 0,
         isStopped: false,
@@ -150,38 +165,51 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const stop = useCallback((fallbackSeconds?: number): number | null => {
-    let finalSeconds: number | null = null;
+  const syncPatient = useCallback((nextPatientId: string) => {
     setState((prev) => {
-      if (prev.isStopped) {
-        finalSeconds = prev.elapsedSeconds;
-        return prev;
-      }
-      if (prev.startedAtMs === null) {
-        finalSeconds =
-          typeof fallbackSeconds === "number" && Number.isFinite(fallbackSeconds)
-            ? Math.max(0, Math.floor(fallbackSeconds))
-            : prev.elapsedSeconds;
-        if (finalSeconds === null) return prev;
+      if (!prev.patientId || prev.patientId === nextPatientId) return prev;
+      writePersistedTimer(EMPTY_PERSISTED);
+      return EMPTY_PERSISTED;
+    });
+  }, []);
+
+  const stop = useCallback(
+    (fallbackSeconds?: number, forPatientId?: string): number | null => {
+      let finalSeconds: number | null = null;
+      setState((prev) => {
+        if (prev.isStopped && (!forPatientId || prev.patientId === forPatientId)) {
+          finalSeconds = prev.elapsedSeconds;
+          return prev;
+        }
+        if (prev.startedAtMs === null) {
+          finalSeconds =
+            typeof fallbackSeconds === "number" && Number.isFinite(fallbackSeconds)
+              ? Math.max(0, Math.floor(fallbackSeconds))
+              : prev.elapsedSeconds;
+          if (finalSeconds === null) return prev;
+          const next: PersistedTimerState = {
+            patientId: forPatientId ?? prev.patientId,
+            startedAtMs: null,
+            elapsedSeconds: finalSeconds,
+            isStopped: true,
+          };
+          writePersistedTimer(next);
+          return next;
+        }
+        finalSeconds = computeElapsed(prev.startedAtMs);
         const next: PersistedTimerState = {
-          startedAtMs: null,
+          patientId: forPatientId ?? prev.patientId,
+          startedAtMs: prev.startedAtMs,
           elapsedSeconds: finalSeconds,
           isStopped: true,
         };
         writePersistedTimer(next);
         return next;
-      }
-      finalSeconds = computeElapsed(prev.startedAtMs);
-      const next: PersistedTimerState = {
-        startedAtMs: prev.startedAtMs,
-        elapsedSeconds: finalSeconds,
-        isStopped: true,
-      };
-      writePersistedTimer(next);
-      return next;
-    });
-    return finalSeconds;
-  }, []);
+      });
+      return finalSeconds;
+    },
+    []
+  );
 
   const resume = useCallback(() => {
     setState((prev) => {
@@ -192,6 +220,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
           ? Date.now() - prev.elapsedSeconds * 1000
           : Date.now());
       const next: PersistedTimerState = {
+        patientId: prev.patientId,
         startedAtMs,
         elapsedSeconds: computeElapsed(startedAtMs),
         isStopped: false,
@@ -208,15 +237,17 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<ChairsideTimerContextValue>(
     () => ({
+      patientId: state.patientId,
       elapsedSeconds: state.elapsedSeconds,
       isRunning,
       isStopped: state.isStopped,
       start,
+      syncPatient,
       stop,
       resume,
       reset,
     }),
-    [state.elapsedSeconds, isRunning, state.isStopped, start, stop, resume, reset]
+    [state.patientId, state.elapsedSeconds, isRunning, state.isStopped, start, syncPatient, stop, resume, reset]
   );
 
   return (

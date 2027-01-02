@@ -108,10 +108,13 @@ export default function ChartPage() {
   const [manualCondition, setManualCondition] = useState("");
   const [manualStage, setManualStage] = useState<VisitStage>(1);
 
+  const { syncPatient } = chairsideTimer;
+
   useEffect(() => {
     const saved = loadClinicSession();
     setClinicName(saved.clinicName);
     setChairLabel(saved.chairId);
+    syncPatient(patientId);
 
     const existingDraft = loadChartDraft(patientId);
     if (existingDraft && existingDraft.findings.length > 0) {
@@ -119,13 +122,19 @@ export default function ChartPage() {
       setTranscript(existingDraft.transcript);
       setVoiceState("mapped");
       setElapsedSeconds(existingDraft.elapsedSeconds);
+    } else {
+      setFindings([]);
+      setTranscript("");
+      setVoiceState("ready");
+      setElapsedSeconds(null);
     }
 
     const savedStart = loadTimerStart(patientId);
-    if (savedStart) {
-      setTimerStartMs(savedStart);
+    setTimerStartMs(savedStart);
+    if (!savedStart && !existingDraft?.elapsedSeconds) {
+      setElapsedSeconds(null);
     }
-  }, [patientId]);
+  }, [patientId, syncPatient]);
 
   // Load patient, fees, and sample clips
   useEffect(() => {
@@ -198,7 +207,7 @@ export default function ChartPage() {
       setTimerStartMs(now);
       saveTimerStart(patientId, now);
     }
-    chairsideTimer.start(chairsideTimer.isStopped);
+    chairsideTimer.start(chairsideTimer.isStopped, patientId);
   };
 
   const totalLkr = useMemo(

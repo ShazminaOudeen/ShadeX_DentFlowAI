@@ -47,7 +47,8 @@ export default function QuotePage() {
   const [installmentSplit, setInstallmentSplit] = useState<boolean>(true);
 
   const chairsideTimer = useChairsideTimer();
-  const [timerSeconds, setTimerSeconds] = useState<number>(38);
+  const { syncPatient } = chairsideTimer;
+  const [timerSeconds, setTimerSeconds] = useState<number>(0);
   const [timerStopped, setTimerStopped] = useState<boolean>(false);
 
   const [loading, setLoading] = useState<boolean>(true);
@@ -93,13 +94,17 @@ export default function QuotePage() {
         setInstallmentSplit(ctx.quote.installment_split);
       }
 
+      syncPatient(patientId);
       const timerStart = loadTimerStart(patientId);
       if (timerStart) {
         setTimerSeconds(Math.max(0, Math.floor((Date.now() - timerStart) / 1000)));
-      } else if (draft && draft.elapsedSeconds > 0) {
+        setTimerStopped(false);
+      } else if (draft && draft.elapsedSeconds > 0 && draft.elapsedSeconds <= 1800) {
         setTimerSeconds(draft.elapsedSeconds);
-      } else if (ctx.elapsed_seconds > 0) {
-        setTimerSeconds(ctx.elapsed_seconds);
+        setTimerStopped(false);
+      } else {
+        setTimerSeconds(0);
+        setTimerStopped(false);
       }
     } catch (err) {
       setError(
@@ -110,19 +115,21 @@ export default function QuotePage() {
     } finally {
       setLoading(false);
     }
-  }, [patientId]);
+  }, [patientId, syncPatient]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
-  // Sync elapsed seconds with global TimerProvider when active
+  // Sync elapsed seconds with global TimerProvider only when it belongs to this patient
+  const sameTimerPatient =
+    !chairsideTimer.patientId || chairsideTimer.patientId === patientId;
   const displayTimerSeconds =
-    chairsideTimer.elapsedSeconds !== null
+    sameTimerPatient && chairsideTimer.elapsedSeconds !== null
       ? chairsideTimer.elapsedSeconds
       : timerSeconds;
   const displayTimerStopped =
-    chairsideTimer.isStopped || timerStopped;
+    (sameTimerPatient && chairsideTimer.isStopped) || timerStopped;
 
   // Live chairside timer while dentist reviews/edits the quote (fallback when global timer idle)
   useEffect(() => {
@@ -246,7 +253,8 @@ export default function QuotePage() {
 
     setIsApproving(true);
     setApproveError(null);
-    const finalSeconds = chairsideTimer.stop(displayTimerSeconds) ?? displayTimerSeconds;
+    const finalSeconds =
+      chairsideTimer.stop(displayTimerSeconds, patientId) ?? displayTimerSeconds;
     setTimerSeconds(finalSeconds);
     setTimerStopped(true);
 
@@ -482,7 +490,11 @@ export default function QuotePage() {
                   ) : null}
 
                   <div className="flex items-center justify-between gap-3 text-slate-300">
-                    <label htmlFor="clinic-discount" className="text-sm">
+                    <label
+                      htmlFor="clinic-discount"
+                      title="Extra overall discount subtracted from the entire treatment plan total (LKR)"
+                      className="text-sm"
+                    >
                       Clinic Discount (LKR)
                     </label>
                     <input
@@ -490,8 +502,10 @@ export default function QuotePage() {
                       type="number"
                       min={0}
                       step={100}
+                      placeholder="0"
+                      title="Extra overall discount subtracted from the entire treatment plan total (LKR)"
                       disabled={isApproving}
-                      value={clinicDiscount}
+                      value={clinicDiscount === 0 ? "" : clinicDiscount}
                       onChange={(e) =>
                         setClinicDiscount(
                           Math.max(
@@ -500,7 +514,7 @@ export default function QuotePage() {
                           )
                         )
                       }
-                      className="clinical-num h-8 w-28 rounded-md border border-slate-700 bg-slate-800 px-2.5 text-right text-sm font-medium text-white focus:border-teal-400 focus:outline-none disabled:opacity-60"
+                      className="clinical-num h-8 w-28 rounded-md border border-slate-700 bg-slate-800 px-2.5 text-right text-sm font-medium text-white placeholder:text-slate-500 focus:border-teal-400 focus:outline-none disabled:opacity-60"
                     />
                   </div>
                 </div>

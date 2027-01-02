@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { Info, Plus, Trash2 } from "lucide-react";
 import {
   PROCEDURE_LABELS_EN,
   type FeeScheduleItem,
@@ -86,7 +86,15 @@ export function QuoteTable({
                 <th className="px-3 py-2.5">Procedure</th>
                 <th className="px-3 py-2.5">Visit Stage</th>
                 <th className="px-3 py-2.5">Fee (LKR)</th>
-                <th className="px-3 py-2.5">Adj. (LKR)</th>
+                <th className="px-3 py-2.5">
+                  <span
+                    className="inline-flex items-center gap-1"
+                    title="Per-row discount subtracted from this procedure's fee (LKR)"
+                  >
+                    <span>Adj. (LKR)</span>
+                    <Info className="h-3 w-3 shrink-0 text-ink-muted" aria-hidden="true" />
+                  </span>
+                </th>
                 <th className="px-3 py-2.5 text-right">Net</th>
                 <th className="px-3 py-2.5 text-right">Action</th>
               </tr>
@@ -172,9 +180,11 @@ export function QuoteTable({
                         type="number"
                         min={0}
                         step={100}
+                        placeholder="Disc. LKR"
+                        title="Per-row discount subtracted from this procedure's fee (e.g., 500 lowers this row by LKR 500)"
                         disabled={disabled}
-                        aria-label={`Adjustment in LKR for tooth ${item.tooth_fdi} ${plainLabel}`}
-                        value={item.adjustment_lkr}
+                        aria-label={`Discount adjustment in LKR for tooth ${item.tooth_fdi} ${plainLabel}`}
+                        value={item.adjustment_lkr === 0 ? "" : item.adjustment_lkr}
                         onChange={(e) => {
                           const parsed = Math.max(
                             0,
@@ -182,7 +192,7 @@ export function QuoteTable({
                           );
                           onUpdateItem(item.lineId, { adjustment_lkr: parsed });
                         }}
-                        className="clinical-num h-9 w-24 rounded-md border border-clinical-scl-border bg-clinical-scl-bg/40 px-2.5 text-right text-sm font-medium text-clinical-scl-text focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:opacity-60"
+                        className="clinical-num h-9 w-24 rounded-md border border-clinical-scl-border bg-clinical-scl-bg/40 px-2.5 text-right text-sm font-medium text-clinical-scl-text placeholder:text-[11px] placeholder:text-ink-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:opacity-60"
                       />
                     </td>
 
