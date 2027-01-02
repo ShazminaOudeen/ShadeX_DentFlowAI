@@ -365,9 +365,27 @@ export function VoiceCapture({
             </button>
 
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
-                {statusText}
-              </p>
+              <div className="flex items-center gap-2">
+                {isRecording || isPlayingSample ? (
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-4 items-end gap-[2px]"
+                  >
+                    {[0, 0.14, 0.28, 0.18, 0.08].map((delay, idx) => (
+                      <span
+                        key={idx}
+                        style={{ animationDelay: `${delay}s` }}
+                        className={`voice-wave-bar h-full w-[3px] rounded-full ${
+                          isRecording ? "bg-red-400" : "bg-teal-400"
+                        }`}
+                      />
+                    ))}
+                  </span>
+                ) : null}
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+                  {statusText}
+                </p>
+              </div>
               {!speechSupported ? (
                 <p className="text-[11px] text-amber-300">
                   Use Chrome/Edge for mic or click Sample below

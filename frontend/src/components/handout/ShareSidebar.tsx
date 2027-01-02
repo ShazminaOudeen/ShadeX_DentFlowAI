@@ -1,8 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import {
+  Check,
   CheckCircle2,
+  Copy,
   FileDown,
   Loader2,
   MessageCircle,
@@ -22,6 +25,7 @@ interface ShareSidebarProps {
   pdpaConsent: boolean;
   onTogglePdpaConsent: (checked: boolean) => void;
   onOpenWhatsAppModal: () => void;
+  onCopyWhatsAppMessage?: () => Promise<boolean> | boolean;
   onDownloadPdf: () => void;
   isGeneratingPdf: boolean;
 }
@@ -36,9 +40,20 @@ export function ShareSidebar({
   pdpaConsent,
   onTogglePdpaConsent,
   onOpenWhatsAppModal,
+  onCopyWhatsAppMessage,
   onDownloadPdf,
   isGeneratingPdf,
 }: ShareSidebarProps) {
+  const [copiedMessage, setCopiedMessage] = useState(false);
+
+  const handleCopyClick = async () => {
+    if (!onCopyWhatsAppMessage) return;
+    const ok = await onCopyWhatsAppMessage();
+    if (ok) {
+      setCopiedMessage(true);
+      window.setTimeout(() => setCopiedMessage(false), 2500);
+    }
+  };
   const ui = HANDOUT_UI_STRINGS[lang];
   const formattedPhone = formatSriLankaPhoneDisplay(phone);
   const localizedFont =
@@ -152,16 +167,44 @@ export function ShareSidebar({
 
       {/* Primary Action Buttons */}
       <div className="mt-5 space-y-3">
-        <button
-          type="button"
-          onClick={onOpenWhatsAppModal}
-          disabled={!pdpaConsent}
-          aria-describedby={!pdpaConsent ? "pdpa-consent-hint" : undefined}
-          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-handout-whatsapp px-4 text-sm font-bold text-white shadow-sm transition-all hover:bg-handout-whatsapp-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-handout-whatsapp/40 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-45"
-        >
-          <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{ui.sendViaWhatsappBtn}</span>
-        </button>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={onOpenWhatsAppModal}
+            disabled={!pdpaConsent}
+            aria-describedby={!pdpaConsent ? "pdpa-consent-hint" : undefined}
+            className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-handout-whatsapp px-3.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-handout-whatsapp-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-handout-whatsapp/40 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">{ui.sendViaWhatsappBtn}</span>
+          </button>
+
+          {onCopyWhatsAppMessage ? (
+            <button
+              type="button"
+              onClick={() => void handleCopyClick()}
+              title="Copy pre-filled WhatsApp message (handy if WhatsApp Web isn't logged in)"
+              aria-label="Copy WhatsApp message"
+              className={`inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-all active:scale-[0.98] ${
+                copiedMessage
+                  ? "border-handout-whatsapp-border bg-handout-whatsapp-soft text-handout-whatsapp"
+                  : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              {copiedMessage ? (
+                <>
+                  <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Copy</span>
+                </>
+              )}
+            </button>
+          ) : null}
+        </div>
 
         {!pdpaConsent ? (
           <p

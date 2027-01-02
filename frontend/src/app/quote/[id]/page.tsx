@@ -436,43 +436,84 @@ export default function QuotePage() {
                 </div>
 
                 {installmentSplit ? (
-                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-lg border-2 border-brand/40 bg-brand-soft/40 p-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-brand">
-                        Visit 1 (Today)
-                      </p>
-                      <p className="clinical-num mt-1 text-lg font-bold text-ink-primary">
-                        {formatLkr(totals.visit1)}
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-ink-secondary">
-                        Due at today&apos;s chairside session
-                      </p>
+                  <>
+                    <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                      <div className="rounded-lg border-2 border-brand/40 bg-brand-soft/40 p-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-brand">
+                          Visit 1 (Today)
+                        </p>
+                        <p className="clinical-num mt-1 text-lg font-bold text-ink-primary">
+                          {formatLkr(totals.visit1)}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-ink-secondary">
+                          Due at today&apos;s chairside session
+                        </p>
+                      </div>
+
+                      <div className="rounded-lg border border-border bg-muted-surface/50 p-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-secondary">
+                          Visit 2 (Next Week)
+                        </p>
+                        <p className="clinical-num mt-1 text-lg font-bold text-ink-primary">
+                          {formatLkr(totals.visit2)}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-ink-muted">
+                          Review / build-up stage
+                        </p>
+                      </div>
+
+                      <div className="rounded-lg border border-border bg-muted-surface/50 p-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-secondary">
+                          Visit 3 (Final)
+                        </p>
+                        <p className="clinical-num mt-1 text-lg font-bold text-ink-primary">
+                          {formatLkr(totals.visit3)}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-ink-muted">
+                          Final restoration / crown
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="rounded-lg border border-border bg-muted-surface/50 p-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-secondary">
-                        Visit 2 (Next Week)
-                      </p>
-                      <p className="clinical-num mt-1 text-lg font-bold text-ink-primary">
-                        {formatLkr(totals.visit2)}
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-ink-muted">
-                        Review / build-up stage
-                      </p>
-                    </div>
-
-                    <div className="rounded-lg border border-border bg-muted-surface/50 p-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-secondary">
-                        Visit 3 (Final)
-                      </p>
-                      <p className="clinical-num mt-1 text-lg font-bold text-ink-primary">
-                        {formatLkr(totals.visit3)}
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-ink-muted">
-                        Final restoration / crown
-                      </p>
-                    </div>
-                  </div>
+                    {/* Paid Today vs Remaining Balance visual bar */}
+                    {(() => {
+                      const remaining = totals.visit2 + totals.visit3;
+                      const pctToday =
+                        totals.totalEstimate > 0
+                          ? Math.round((totals.visit1 / totals.totalEstimate) * 100)
+                          : 0;
+                      const pctRemaining = Math.max(0, 100 - pctToday);
+                      return (
+                        <div className="mt-4 rounded-lg border border-border bg-muted-surface/35 p-3">
+                          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="clinical-num font-medium text-brand">
+                              Due Today: {formatLkr(totals.visit1)} ({pctToday}%)
+                            </span>
+                            <span className="clinical-num font-medium text-ink-secondary">
+                              Remaining (Visits 2–3): {formatLkr(remaining)} ({pctRemaining}%)
+                            </span>
+                          </div>
+                          <div
+                            role="progressbar"
+                            aria-label="Portion of treatment plan due today"
+                            aria-valuenow={pctToday}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            className="flex h-2.5 w-full overflow-hidden rounded-full bg-border"
+                          >
+                            <div
+                              style={{ width: `${pctToday}%` }}
+                              className="h-full bg-brand transition-all duration-300"
+                            />
+                            <div
+                              style={{ width: `${pctRemaining}%` }}
+                              className="h-full bg-amber-300/80 transition-all duration-300"
+                            />
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </>
                 ) : (
                   <div className="mt-4 rounded-lg border border-dashed border-border bg-muted-surface/30 p-4 text-xs text-ink-muted">
                     Installment split is hidden. Patient handout will show the combined single total estimate.

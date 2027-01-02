@@ -642,11 +642,23 @@ export default function ChartPage() {
                         </button>
                       </div>
 
-                      <div className="mt-2 flex items-center justify-between border-t border-border pt-2 text-xs">
-                        <span className="clinical-num text-ink-muted">
-                          Visit {finding.visit_stage} &middot;{" "}
-                          {Math.round(finding.confidence * 100)}% conf.
-                        </span>
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 text-xs">
+                        <div className="flex items-center gap-1.5">
+                          <span className="clinical-num text-ink-muted">
+                            Visit {finding.visit_stage}
+                          </span>
+                          <span
+                            className={`clinical-num inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                              finding.confidence >= 0.9
+                                ? "border-clinical-scl-border bg-clinical-scl-bg text-clinical-scl-text"
+                                : finding.confidence >= 0.75
+                                  ? "border-brand/25 bg-brand-soft text-brand"
+                                  : "border-clinical-rct-border bg-clinical-rct-bg text-clinical-rct-text"
+                            }`}
+                          >
+                            {Math.round(finding.confidence * 100)}% AI match
+                          </span>
+                        </div>
                         <span className="clinical-num font-semibold text-ink-primary">
                           {formatLkr(finding.fee_lkr)}
                         </span>

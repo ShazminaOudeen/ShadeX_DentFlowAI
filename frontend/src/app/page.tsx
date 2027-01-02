@@ -177,6 +177,20 @@ export default function LaunchPage() {
               </button>
             </li>
           </ul>
+
+          {/* Compact 3-step workflow mini-strip */}
+          <div className="mt-8 border-t border-white/15 pt-5">
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-white/60">
+              How it works in 3 steps
+            </p>
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-white/90">
+              <span className="rounded bg-white/15 px-2 py-1">1. Voice Chart</span>
+              <span className="text-white/50" aria-hidden="true">→</span>
+              <span className="rounded bg-white/15 px-2 py-1">2. Staged LKR Quote</span>
+              <span className="text-white/50" aria-hidden="true">→</span>
+              <span className="rounded bg-white/15 px-2 py-1">3. Bilingual Pass</span>
+            </div>
+          </div>
         </div>
 
         <div className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-white/20 pt-5 text-[11px] font-medium uppercase tracking-wider text-white/75">

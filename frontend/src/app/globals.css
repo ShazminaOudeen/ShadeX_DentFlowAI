@@ -107,6 +107,28 @@
   }
 }
 
+@keyframes dentflow-wave {
+  0%,
+  100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.voice-wave-bar {
+  transform-origin: bottom;
+  animation: dentflow-wave 0.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-wave-bar {
+    animation: none;
+    transform: scaleY(0.65);
+  }
+}
+
 @media print {
   @page {
     size: A4;
