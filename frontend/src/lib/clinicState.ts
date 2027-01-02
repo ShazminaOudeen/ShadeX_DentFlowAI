@@ -89,7 +89,13 @@ export function loadTimerStart(patientId: string): number | null {
   if (typeof window === "undefined") return null;
   const raw = window.sessionStorage.getItem(`${TIMER_PREFIX}${patientId}`);
   const parsed = raw ? Number(raw) : NaN;
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  if (!Number.isFinite(parsed) || parsed <= 0) return null;
+  // Clear abandoned timers older than 30 min so stale tabs never pollute KPI metrics
+  if (Date.now() - parsed > 30 * 60 * 1000) {
+    window.sessionStorage.removeItem(`${TIMER_PREFIX}${patientId}`);
+    return null;
+  }
+  return parsed;
 }
 
 export function saveTimerStart(patientId: string, startMs: number): void {

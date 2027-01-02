@@ -57,7 +57,7 @@ export async function downloadHandoutA4Pdf(
     import("jspdf"),
   ]);
 
-  const targetDesktopWidth = Math.max(element.scrollWidth, 794);
+  const targetDesktopWidth = Math.max(element.scrollWidth, 840);
 
   const canvas = await html2canvas(element, {
     scale: 2,
@@ -66,17 +66,77 @@ export async function downloadHandoutA4Pdf(
     logging: false,
     windowWidth: Math.max(
       typeof window !== "undefined" ? window.innerWidth : 1280,
-      960
+      1024
     ),
     onclone: (clonedDoc) => {
       const clonedTarget = clonedDoc.getElementById(element.id);
-      if (clonedTarget) {
-        clonedTarget.style.width = `${targetDesktopWidth}px`;
-        clonedTarget.style.maxWidth = "none";
-        clonedTarget.style.boxShadow = "none";
-        clonedTarget.style.fontFamily =
-          '"Inter", "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif';
-      }
+      if (!clonedTarget) return;
+
+      clonedTarget.style.width = `${targetDesktopWidth}px`;
+      clonedTarget.style.maxWidth = "none";
+      clonedTarget.style.boxShadow = "none";
+      clonedTarget.style.borderRadius = "14px";
+      clonedTarget.style.overflow = "hidden";
+      clonedTarget.style.fontFamily =
+        '"Inter", "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif';
+
+      // html2canvas renders Inter text ~3-4px too low inside inline-flex rounded boxes.
+      // Give badges/tiles clean symmetric padding and lift ONLY their inner text node inside
+      // the cloned snapshot (zero impact on live browser UI).
+      const liftInnerText = (el: Element, offsetPx: number) => {
+        const htmlEl = el as HTMLElement;
+        const text = htmlEl.textContent ?? "";
+        htmlEl.textContent = "";
+        const inner = clonedDoc.createElement("span");
+        inner.textContent = text;
+        inner.style.display = "inline-block";
+        inner.style.position = "relative";
+        inner.style.top = `${offsetPx}px`;
+        inner.style.lineHeight = "1";
+        htmlEl.appendChild(inner);
+      };
+
+      const style = clonedDoc.createElement("style");
+      style.textContent = `
+        #${element.id} [data-pdf-pill="true"] {
+          display: inline-block !important;
+          line-height: 1 !important;
+          padding: 6px 11px !important;
+          vertical-align: middle !important;
+          overflow: visible !important;
+          white-space: nowrap !important;
+        }
+        #${element.id} [data-pdf-badges="true"] > div > span {
+          display: inline-block !important;
+          line-height: 1 !important;
+          padding: 6px 10px !important;
+          vertical-align: middle !important;
+          overflow: visible !important;
+          white-space: nowrap !important;
+        }
+        #${element.id} [data-pdf-tile="true"] {
+          display: block !important;
+          text-align: center !important;
+          height: 24px !important;
+          line-height: 24px !important;
+          padding: 0 !important;
+          font-size: 9px !important;
+          overflow: visible !important;
+        }
+      `;
+      clonedDoc.head.appendChild(style);
+
+      clonedTarget.querySelectorAll('[data-pdf-pill="true"]').forEach((el) => {
+        liftInnerText(el, -6);
+      });
+      clonedTarget
+        .querySelectorAll('[data-pdf-badges="true"] > div > span')
+        .forEach((el) => {
+          liftInnerText(el, -6.5);
+        });
+      clonedTarget.querySelectorAll('[data-pdf-tile="true"]').forEach((el) => {
+        liftInnerText(el, -6);
+      });
     },
   });
 

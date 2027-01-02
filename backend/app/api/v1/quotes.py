@@ -19,7 +19,10 @@ def get_quote_context(patient_id: str):
             detail=f"Patient '{patient_id}' not found.",
         )
 
-    consultations = db.list_rows("consultations", {"patient_id": patient_id})
+    consultations = sorted(
+        db.list_rows("consultations", {"patient_id": patient_id}),
+        key=lambda r: r.get("created_at") or "",
+    )
     latest_consultation = consultations[-1] if consultations else None
 
     findings = []
@@ -30,7 +33,10 @@ def get_quote_context(patient_id: str):
             "tooth_findings", {"consultation_id": latest_consultation["id"]}
         )
 
-    quotes = db.list_rows("quotes", {"patient_id": patient_id})
+    quotes = sorted(
+        db.list_rows("quotes", {"patient_id": patient_id}),
+        key=lambda r: r.get("approved_at") or "",
+    )
     latest_quote = quotes[-1] if quotes else None
 
     return {
@@ -66,34 +72,23 @@ def create_or_lock_quote(payload: QuoteCreate):
     }
     saved_quote = db.insert_row("quotes", quote_row)
 
-    # Save/update consultation & findings snapshot if line items were provided
+    # Create a fresh consultation snapshot so old findings never mix/duplicate into the new quote
     if payload.items:
-        consultations = db.list_rows("consultations", {"patient_id": payload.patient_id})
-        if consultations:
-            consultation_id = consultations[-1]["id"]
-            if payload.elapsed_seconds is not None:
-                db.update_row(
-                    "consultations",
-                    "id",
-                    consultation_id,
-                    {"elapsed_seconds": payload.elapsed_seconds},
-                )
-        else:
-            consultation_id = f"c_{uuid4().hex[:6]}"
-            db.insert_row(
-                "consultations",
-                {
-                    "id": consultation_id,
-                    "patient_id": payload.patient_id,
-                    "raw_transcript": "",
-                    "elapsed_seconds": payload.elapsed_seconds or 0,
-                    "created_at": now_iso,
-                },
-            )
+        consultation_id = f"c_{uuid4().hex[:6]}"
+        db.insert_row(
+            "consultations",
+            {
+                "id": consultation_id,
+                "patient_id": payload.patient_id,
+                "raw_transcript": "",
+                "elapsed_seconds": payload.elapsed_seconds or 0,
+                "created_at": now_iso,
+            },
+        )
 
         finding_rows = [
             {
-                "id": item.id or f"f_{uuid4().hex[:6]}",
+                "id": f"f_{uuid4().hex[:6]}",
                 "consultation_id": consultation_id,
                 "tooth_fdi": item.tooth_fdi,
                 "surface": item.surface,

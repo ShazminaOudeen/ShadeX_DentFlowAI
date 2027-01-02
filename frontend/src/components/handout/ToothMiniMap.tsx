@@ -77,12 +77,13 @@ export function ToothMiniMap({
           <div
             key={fdi}
             role="listitem"
+            data-pdf-tile="true"
             aria-label={
               category
                 ? `Tooth ${fdi} — ${ui.categoryLabels[category]}`
                 : `Tooth ${fdi}`
             }
-            className={`clinical-num flex h-6 items-center justify-center rounded-[3px] border text-[10px] leading-none select-none ${tileTone}`}
+            className={`clinical-num flex h-6 items-center justify-center rounded-[3px] border text-[9.5px] leading-none select-none ${tileTone}`}
           >
             {fdi}
           </div>
@@ -146,7 +147,8 @@ export function ToothMiniMap({
                   Tooth {group.toothFdi} ({group.shortCode})
                 </h4>
                 <span
-                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wide ${CATEGORY_PILL_CLASS[group.category]}`}
+                  data-pdf-pill="true"
+                  className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[10px] font-bold leading-none tracking-wide whitespace-nowrap ${CATEGORY_PILL_CLASS[group.category]}`}
                 >
                   {ui.categoryLabels[group.category]}
                 </span>
@@ -162,7 +164,7 @@ export function ToothMiniMap({
               </p>
 
               {/* Explicit clinical code + plain-language label badges (M5.3) */}
-              <div className="mt-2 flex flex-wrap gap-1.5">
+              <div data-pdf-badges="true" className="mt-2 flex flex-wrap gap-1.5">
                 {group.procedures.map(({ finding, translation }, idx) => (
                   <div
                     key={`${finding.tooth_fdi}_${translation.code}_${idx}`}

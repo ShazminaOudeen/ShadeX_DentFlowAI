@@ -18,6 +18,7 @@ import {
   ReminderModal,
   type FollowUpRecord,
 } from "@/components/ReminderModal";
+import { CLINIC_CHAIRS, loadClinicSession } from "@/lib/clinicState";
 import {
   LANGUAGE_SHORT_BADGE,
   STATUS_LABELS,
@@ -61,15 +62,23 @@ function formatTimestamp(iso: string | null): string {
   if (!iso) return "Not sent yet";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString("en-LK", {
-    day: "numeric",
-    month: "short",
+  const day = date.getDate();
+  const months = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+  ];
+  const month = months[date.getMonth()];
+  const year = date.getFullYear();
+  const time = date.toLocaleTimeString("en-LK", {
     hour: "2-digit",
     minute: "2-digit",
   });
+  return `${day} ${month} ${year}, ${time}`;
 }
 
 export default function FollowUpPage() {
+  const [clinicName, setClinicName] = useState(CLINIC_CHAIRS[0].clinicName);
+  const [chairLabel, setChairLabel] = useState(CLINIC_CHAIRS[0].chairId);
   const [items, setItems] = useState<FollowUpRecord[]>([]);
   const [summary, setSummary] = useState<FollowUpSummary | null>(null);
   const [activeTab, setActiveTab] = useState<StatusFilter>("all");
@@ -131,6 +140,9 @@ export default function FollowUpPage() {
   }, []);
 
   useEffect(() => {
+    const saved = loadClinicSession();
+    setClinicName(saved.clinicName);
+    setChairLabel(saved.chairId);
     void loadData(false);
   }, [loadData]);
 
@@ -224,19 +236,14 @@ export default function FollowUpPage() {
   };
 
   return (
-    <AppShell>
+    <AppShell clinicName={clinicName} chairLabel={chairLabel}>
       <div className="space-y-6">
         {/* Page header */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-semibold tracking-tight text-ink-primary sm:text-2xl">
-                {UI_COPY.en.followUpTitle}
-              </h1>
-              <span className="rounded-md border border-border bg-muted-surface px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
-                Screen 5 · Demo data
-              </span>
-            </div>
+            <h1 className="text-xl font-semibold tracking-tight text-ink-primary sm:text-2xl">
+              {UI_COPY.en.followUpTitle}
+            </h1>
             <p className="mt-1 text-sm text-ink-secondary">
               {UI_COPY.en.followUpSubtitle}
             </p>
@@ -275,7 +282,7 @@ export default function FollowUpPage() {
             <p className="mt-1 text-xs text-ink-muted">
               {loading
                 ? "Loading active plans..."
-                : `${summary?.active_total_plans ?? 0} total Advised / Scheduled · demo data`}
+                : `${summary?.active_total_plans ?? 0} total Advised / Scheduled`}
             </p>
           </div>
 
@@ -297,7 +304,7 @@ export default function FollowUpPage() {
             <p className="mt-1 text-xs text-ink-muted">
               {loading
                 ? "Calculating from consultations..."
-                : `vs. ${summary?.baseline_manual_seconds ?? 120}s manual baseline · avg ${summary?.avg_charting_seconds ?? 0}s · demo data`}
+                : `vs. ${summary?.baseline_manual_seconds ?? 120}s manual baseline · avg ${summary?.avg_charting_seconds ?? 0}s`}
             </p>
           </div>
 
@@ -317,7 +324,7 @@ export default function FollowUpPage() {
             <p className="clinical-num mt-1 text-xs text-ink-muted">
               {loading
                 ? "Loading pipeline..."
-                : `${formatLkr(summary?.remaining_visits_lkr ?? 0)} remaining (Visits 2–3) · demo data`}
+                : `${formatLkr(summary?.remaining_visits_lkr ?? 0)} remaining (Visits 2–3)`}
             </p>
           </div>
         </section>
@@ -542,7 +549,7 @@ export default function FollowUpPage() {
                           <button
                             type="button"
                             onClick={() => setSelectedReminder(row)}
-                            className="btn-secondary min-h-[38px] whitespace-nowrap px-3 text-xs"
+                            className="btn-secondary min-h-[38px] whitespace-nowrap px-3 text-xs transition-all active:scale-[0.98]"
                           >
                             <MessageSquare className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                             <span>Send Reminder</span>
@@ -625,7 +632,7 @@ export default function FollowUpPage() {
                       <button
                         type="button"
                         onClick={() => setSelectedReminder(row)}
-                        className="btn-primary w-full sm:w-auto"
+                        className="btn-primary w-full transition-all active:scale-[0.98] sm:w-auto"
                       >
                         <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
                         <span>Send Reminder</span>

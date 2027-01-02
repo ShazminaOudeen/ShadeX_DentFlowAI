@@ -38,6 +38,12 @@ export function ToothVerificationStrip({
   fees,
 }: ToothVerificationStripProps) {
   const [selectedTooth, setSelectedTooth] = useState<number | null>(null);
+  const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null);
+
+  const closePopover = () => {
+    setSelectedTooth(null);
+    setAnchorRect(null);
+  };
 
   const itemsByTooth = new Map<number, QuoteLineItem[]>();
   for (const item of items) {
@@ -73,7 +79,14 @@ export function ToothVerificationStrip({
       <button
         key={fdi}
         type="button"
-        onClick={() => setSelectedTooth(isSelected ? null : fdi)}
+        onClick={(e) => {
+          if (isSelected) {
+            closePopover();
+          } else {
+            setAnchorRect(e.currentTarget.getBoundingClientRect());
+            setSelectedTooth(fdi);
+          }
+        }}
         aria-expanded={isSelected}
         aria-label={`Tooth ${fdi}: ${toothItems.length} procedure(s). Click to inspect.`}
         className={`relative flex h-11 min-w-[34px] flex-col items-center justify-center rounded-md border px-1 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${TONE_TILE_CLASS[tone]} ${
@@ -171,14 +184,13 @@ export function ToothVerificationStrip({
       </p>
 
       {selectedTooth !== null && activeToothItems.length > 0 ? (
-        <div className="mt-3">
-          <ToothPopover
-            toothFdi={selectedTooth}
-            items={activeToothItems}
-            fees={fees}
-            onClose={() => setSelectedTooth(null)}
-          />
-        </div>
+        <ToothPopover
+          toothFdi={selectedTooth}
+          items={activeToothItems}
+          fees={fees}
+          anchorRect={anchorRect}
+          onClose={closePopover}
+        />
       ) : null}
     </section>
   );

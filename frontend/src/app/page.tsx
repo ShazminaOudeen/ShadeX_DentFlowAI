@@ -1,16 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   ArrowRight,
   ChevronDown,
+  FileText,
   MessageSquare,
   Mic,
   ShieldCheck,
   Stethoscope,
   UserRound,
 } from "lucide-react";
+import { BrandMark, ToothMark } from "@/components/BrandMark";
+import { useRole } from "@/components/RoleProvider";
 import {
   CLINIC_CHAIRS,
   loadClinicSession,
@@ -18,43 +21,83 @@ import {
 } from "@/lib/clinicState";
 import type { UserRole } from "@/lib/types";
 
-function ToothMark({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M12 5.5c-1.5-1.5-4.5-2-6.2-.2C4.2 7 4.4 10 5.3 12.6c.8 2.4 1.2 6.4 2.8 6.4 1.2 0 1.4-2.8 2.4-4.2.5-.7 2.5-.7 3 0 1 1.4 1.2 4.2 2.4 4.2 1.6 0 2-4 2.8-6.4.9-2.6 1.1-5.6-.5-7.3-1.7-1.8-4.7-1.3-6.2.2Z" />
-    </svg>
-  );
-}
+const HERO_SLIDES = [
+  {
+    headline: "Voice-to-charting built for busy dental operatories.",
+    subcopy:
+      "Hands-free chairside FDI charting, staged LKR quotes, and bilingual patient handouts for Sri Lankan private dental clinics.",
+  },
+  {
+    headline: "Staged LKR quotes approved in under 90 seconds.",
+    subcopy:
+      "Verify mapped teeth side by side, split Visit 1, 2 & 3 fees clearly, and lock an itemized plan before the patient leaves the chair.",
+  },
+  {
+    headline: "Clear handouts in Sinhala, Tamil & English.",
+    subcopy:
+      "Export crisp A4 PDF reports and share consent-gated WhatsApp summaries so every patient understands their care plan.",
+  },
+] as const;
 
 export default function LaunchPage() {
-  const router = useRouter();
+  const { activeRole, setActiveRole } = useRole();
   const [chairId, setChairId] = useState(CLINIC_CHAIRS[0].chairId);
-  const [role, setRole] = useState<UserRole>("dentist");
+  const [role, setRole] = useState<UserRole>(activeRole);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [slideVisible, setSlideVisible] = useState(true);
 
   useEffect(() => {
     const saved = loadClinicSession();
     setChairId(saved.chairId);
-    setRole(saved.role);
+    setRole(activeRole);
+  }, [activeRole]);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    let fadeTimeout: number | null = null;
+    const interval = window.setInterval(() => {
+      setSlideVisible(false);
+      fadeTimeout = window.setTimeout(() => {
+        setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+        setSlideVisible(true);
+      }, 280);
+    }, 4000);
+
+    return () => {
+      window.clearInterval(interval);
+      if (fadeTimeout !== null) window.clearTimeout(fadeTimeout);
+    };
   }, []);
 
-  const persistAndGo = (href: string) => {
+  const handleSelectSlide = (index: number) => {
+    if (index === activeSlide) return;
+    setSlideVisible(false);
+    window.setTimeout(() => {
+      setActiveSlide(index);
+      setSlideVisible(true);
+    }, 180);
+  };
+
+  const currentHero = HERO_SLIDES[activeSlide];
+
+  const selectRole = (nextRole: UserRole) => {
+    setRole(nextRole);
+    setActiveRole(nextRole);
+  };
+
+  const persistSession = () => {
     const chair =
       CLINIC_CHAIRS.find((c) => c.chairId === chairId) ?? CLINIC_CHAIRS[0];
+    setActiveRole(role);
     saveClinicSession({
       clinicName: chair.clinicName,
       chairId: chair.chairId,
       role,
     });
-    router.push(href);
   };
 
   return (
@@ -63,12 +106,10 @@ export default function LaunchPage() {
       <aside className="flex flex-col justify-between bg-brand px-8 py-10 text-white lg:px-10 lg:py-12">
         <div>
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-md border border-white/25 bg-white/10">
-              <ToothMark className="h-5 w-5 text-white" />
-            </div>
+            <BrandMark size="md" inverted />
             <div>
               <p className="text-base font-semibold tracking-tight leading-tight">
-                DentFlow AI
+                DentFlowAI
               </p>
               <p className="text-[11px] font-medium uppercase tracking-wider text-white/75">
                 Chairside Clinical Copilot
@@ -76,29 +117,64 @@ export default function LaunchPage() {
             </div>
           </div>
 
-          <h1 className="mt-12 text-3xl font-bold leading-[1.12] tracking-tight sm:text-[38px]">
-            Voice-to-charting built for busy dental operatories.
-          </h1>
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/80">
-            Hands-free chairside FDI charting, staged LKR quotes, and bilingual
-            patient handouts for Sri Lankan private dental clinics.
-          </p>
+          <div
+            className={`mt-12 min-h-[196px] transition-opacity duration-300 ${
+              slideVisible ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            <h1 className="text-3xl font-bold leading-[1.12] tracking-tight sm:text-[38px]">
+              {currentHero.headline}
+            </h1>
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/80">
+              {currentHero.subcopy}
+            </p>
+          </div>
 
-          <ul className="mt-8 space-y-2.5">
-            <li className="inline-flex w-full max-w-xs items-center gap-2.5 rounded-md border border-white/15 bg-white/10 px-3.5 py-2.5 text-sm font-medium text-white">
-              <Mic className="h-4 w-4 shrink-0 text-white/90" aria-hidden="true" />
-              <span>Glove-Free Voice FDI Charting</span>
+          <ul className="mt-6 space-y-2.5">
+            <li>
+              <button
+                type="button"
+                onClick={() => handleSelectSlide(0)}
+                className={`inline-flex w-full max-w-xs items-center gap-2.5 rounded-md border px-3.5 py-2.5 text-left text-sm font-medium text-white transition-colors ${
+                  activeSlide === 0
+                    ? "border-white/45 bg-white/20"
+                    : "border-white/15 bg-white/10 hover:bg-white/15"
+                }`}
+              >
+                <Mic className="h-4 w-4 shrink-0 text-white/90" aria-hidden="true" />
+                <span>Glove-Free Voice FDI Charting</span>
+              </button>
             </li>
-            <li className="inline-flex w-full max-w-xs items-center gap-2.5 rounded-md border border-white/15 bg-white/10 px-3.5 py-2.5 text-sm font-medium text-white">
-              <ToothMark className="h-4 w-4 shrink-0 text-white/90" />
-              <span>Visual Tooth Reports</span>
+            <li>
+              <button
+                type="button"
+                onClick={() => handleSelectSlide(1)}
+                className={`inline-flex w-full max-w-xs items-center gap-2.5 rounded-md border px-3.5 py-2.5 text-left text-sm font-medium text-white transition-colors ${
+                  activeSlide === 1
+                    ? "border-white/45 bg-white/20"
+                    : "border-white/15 bg-white/10 hover:bg-white/15"
+                }`}
+              >
+                <ToothMark className="h-4 w-4 shrink-0 text-white/90" />
+                <span>Visual Tooth Reports</span>
+              </button>
             </li>
-            <li className="inline-flex w-full max-w-xs items-center gap-2.5 rounded-md border border-white/15 bg-white/10 px-3.5 py-2.5 text-sm font-medium text-white">
-              <MessageSquare
-                className="h-4 w-4 shrink-0 text-white/90"
-                aria-hidden="true"
-              />
-              <span>Sinhala / Tamil / English Summaries</span>
+            <li>
+              <button
+                type="button"
+                onClick={() => handleSelectSlide(2)}
+                className={`inline-flex w-full max-w-xs items-center gap-2.5 rounded-md border px-3.5 py-2.5 text-left text-sm font-medium text-white transition-colors ${
+                  activeSlide === 2
+                    ? "border-white/45 bg-white/20"
+                    : "border-white/15 bg-white/10 hover:bg-white/15"
+                }`}
+              >
+                <MessageSquare
+                  className="h-4 w-4 shrink-0 text-white/90"
+                  aria-hidden="true"
+                />
+                <span>Sinhala / Tamil / English Summaries</span>
+              </button>
             </li>
           </ul>
         </div>
@@ -162,7 +238,7 @@ export default function LaunchPage() {
                 type="button"
                 role="radio"
                 aria-checked={role === "dentist"}
-                onClick={() => setRole("dentist")}
+                onClick={() => selectRole("dentist")}
                 className={`inline-flex min-h-touch items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors ${
                   role === "dentist"
                     ? "bg-brand text-white"
@@ -176,7 +252,7 @@ export default function LaunchPage() {
                 type="button"
                 role="radio"
                 aria-checked={role === "receptionist"}
-                onClick={() => setRole("receptionist")}
+                onClick={() => selectRole("receptionist")}
                 className={`inline-flex min-h-touch items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors ${
                   role === "receptionist"
                     ? "bg-brand text-white"
@@ -194,24 +270,34 @@ export default function LaunchPage() {
             </p>
           </div>
 
-          {/* Primary CTAs */}
+          {/* Primary CTAs (prefetched <Link> for instant navigation) */}
           <div className="mt-6 space-y-2.5">
-            <button
-              type="button"
-              onClick={() => persistAndGo("/queue")}
-              className="btn-primary w-full"
+            <Link
+              href="/queue"
+              prefetch={true}
+              onClick={persistSession}
+              className="btn-primary w-full transition-all active:scale-[0.98]"
             >
               <span>Enter Clinic Workspace (1-Click Demo)</span>
               <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => persistAndGo("/chart/p_001")}
-              className="btn-secondary w-full border-brand/40 text-brand hover:bg-brand-soft"
+            </Link>
+            <Link
+              href={role === "receptionist" ? "/handout/p_001" : "/chart/p_001"}
+              prefetch={true}
+              onClick={persistSession}
+              className="btn-secondary w-full border-brand/40 text-brand transition-all hover:bg-brand-soft active:scale-[0.98]"
             >
-              <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Jump Directly to Live Voice Chart Demo</span>
-            </button>
+              {role === "receptionist" ? (
+                <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
+              )}
+              <span>
+                {role === "receptionist"
+                  ? "Jump to Patient Handout Demo"
+                  : "Jump Directly to Live Voice Chart Demo"}
+              </span>
+            </Link>
           </div>
 
           {/* Honest mock data notice (SparkX '26 Round 4 compliance) */}

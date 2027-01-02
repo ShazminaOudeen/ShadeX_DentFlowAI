@@ -1,6 +1,7 @@
 "use client";
 
 import { Lock, WifiOff } from "lucide-react";
+import { BrandMark } from "@/components/BrandMark";
 import { AllergyPill } from "@/components/StatusBadge";
 import {
   HANDOUT_UI_STRINGS,
@@ -29,18 +30,7 @@ export function HandoutHeader({
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/90 bg-white px-4 py-3.5 shadow-sm sm:px-6 lg:flex-row lg:items-center lg:justify-between">
         {/* Left: Tooth emblem + title + patient & clinic subtitle */}
         <div className="flex min-w-0 items-start gap-3.5 sm:items-center">
-          <div
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-handout-teal text-white shadow-sm"
-            aria-hidden="true"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className="h-6 w-6 fill-current"
-              aria-hidden="true"
-            >
-              <path d="M7.5 3C5 3 3.5 5 3.5 7.7c0 2.2.9 4.2 1.6 6.2.6 1.8 1.1 5.1 2.7 5.1 1.3 0 1.8-2.4 2.6-4.3.4-.9.9-1.4 1.6-1.4s1.2.5 1.6 1.4c.8 1.9 1.3 4.3 2.6 4.3 1.6 0 2.1-3.3 2.7-5.1.7-2 1.6-4 1.6-6.2C20.5 5 19 3 16.5 3c-1.8 0-3.1.9-4.5.9S9.3 3 7.5 3Z" />
-            </svg>
-          </div>
+          <BrandMark size="lg" />
 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">

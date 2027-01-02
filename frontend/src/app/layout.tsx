@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
+import { RoleProvider } from "@/components/RoleProvider";
 import { TimerProvider } from "@/components/TimerProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "DentFlow AI — Voice-to-FDI Charting & Patient Quotes",
+  title: "DentFlowAI",
   description:
-    "Zero-cost clinical voice-to-FDI charting, itemized LKR quoting, bilingual patient handouts, and follow-up tracking by Team ShadeX (SparkX '26).",
+    "Clinical voice-to-FDI charting, itemized LKR quoting, bilingual patient handouts, and follow-up tracking by Team ShadeX (SparkX '26).",
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    shortcut: ["/icon.svg"],
+    apple: ["/icon.svg"],
+  },
 };
 
 export default function RootLayout({
@@ -29,7 +35,9 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen antialiased">
-        <TimerProvider>{children}</TimerProvider>
+        <RoleProvider>
+          <TimerProvider>{children}</TimerProvider>
+        </RoleProvider>
       </body>
     </html>
   );

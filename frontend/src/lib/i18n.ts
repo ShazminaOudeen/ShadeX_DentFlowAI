@@ -355,16 +355,22 @@ export interface AftercareItemCopy {
 
 export function buildAftercareChecklist(
   nextVisitDateLabel: string | null,
-  hasMultiVisit: boolean
+  hasMultiVisit: boolean,
+  nextVisitStage: 2 | 3 = 2
 ): AftercareItemCopy[] {
+  const visitEn =
+    nextVisitStage === 3 ? "Visit 3 follow-up treatment" : "Visit 2 follow-up treatment";
+  const visitSi = nextVisitStage === 3 ? "තෙවන වතාවේ ප්‍රතිකාර" : "දෙවන වතාවේ ප්‍රතිකාර";
+  const visitTa = nextVisitStage === 3 ? "மூன்றாம் வருகை சிகிச்சைக்காக" : "இரண்டாம் வருகை சிகிச்சைக்காக";
+
   const visitLine: AftercareItemCopy =
     hasMultiVisit && nextVisitDateLabel
       ? {
           id: "next_visit",
           icon: "calendar",
-          en: `Return ${nextVisitDateLabel} for Visit 2 follow-up treatment`,
-          si: `දෙවන වතාවේ ප්‍රතිකාර සඳහා ${nextVisitDateLabel} දින නැවත පැමිණෙන්න`,
-          ta: `இரண்டாம் வருகை சிகிச்சைக்காக ${nextVisitDateLabel} அன்று மீண்டும் வரவும்`,
+          en: `Return ${nextVisitDateLabel} for ${visitEn}`,
+          si: `${visitSi} සඳහා ${nextVisitDateLabel} දින නැවත පැමිණෙන්න`,
+          ta: `${visitTa} ${nextVisitDateLabel} அன்று மீண்டும் வரவும்`,
         }
       : {
           id: "next_visit",
@@ -488,7 +494,7 @@ export const HANDOUT_UI_STRINGS: Record<LanguageCode, HandoutUiStrings> = {
     adjustmentLabel: "Clinic Adjustment",
     aftercareTitle: "Aftercare Checklist",
     qrScanCaptionLine1: "Scan to open mobile",
-    qrScanCaptionLine2: "WhatsApp plan & book Visit 2",
+    qrScanCaptionLine2: "WhatsApp plan & next visit",
     handoffEyebrow: "CHAIRSIDE HANDOFF",
     handoffTitle: "Share & Complete Visit",
     handoffDescription:
@@ -567,7 +573,7 @@ export const HANDOUT_UI_STRINGS: Record<LanguageCode, HandoutUiStrings> = {
     adjustmentLabel: "Clinic Adjustment / සායනික වට්ටම",
     aftercareTitle: "Aftercare Checklist",
     qrScanCaptionLine1: "Scan to open mobile",
-    qrScanCaptionLine2: "WhatsApp plan & book Visit 2",
+    qrScanCaptionLine2: "WhatsApp plan & next visit",
     handoffEyebrow: "CHAIRSIDE HANDOFF",
     handoffTitle: "Share & Complete Visit",
     handoffDescription:
@@ -648,7 +654,7 @@ export const HANDOUT_UI_STRINGS: Record<LanguageCode, HandoutUiStrings> = {
     adjustmentLabel: "Clinic Adjustment / கிளினிக் தள்ளுபடி",
     aftercareTitle: "Aftercare Checklist",
     qrScanCaptionLine1: "Scan to open mobile",
-    qrScanCaptionLine2: "WhatsApp plan & book Visit 2",
+    qrScanCaptionLine2: "WhatsApp plan & next visit",
     handoffEyebrow: "CHAIRSIDE HANDOFF",
     handoffTitle: "Share & Complete Visit",
     handoffDescription:

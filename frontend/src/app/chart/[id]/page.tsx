@@ -18,7 +18,10 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { Odontogram32 } from "@/components/Odontogram32";
 import { Odontogram3DErrorBoundary } from "@/components/Odontogram3DErrorBoundary";
+import { ReadOnlyRoleBanner } from "@/components/ReadOnlyRoleBanner";
+import { useRole } from "@/components/RoleProvider";
 import { AllergyPill, StatusBadge } from "@/components/StatusBadge";
+import { useChairsideTimer } from "@/components/TimerProvider";
 import { VoiceCapture, type VoiceState } from "@/components/VoiceCapture";
 
 const Odontogram3D = dynamic(() => import("@/components/Odontogram3D"), {
@@ -71,6 +74,7 @@ const SURFACES = [
 export default function ChartPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
+  const { isReceptionist } = useRole();
   const patientId = params?.id || "p_001";
 
   const [clinicName, setClinicName] = useState(CLINIC_CHAIRS[0].clinicName);
@@ -92,7 +96,8 @@ export default function ChartPage() {
   const [respeakTrigger, setRespeakTrigger] = useState(0);
   const [offlineNote, setOfflineNote] = useState<string | null>(null);
 
-  // Chairside <=90s KPI timer
+  // Chairside <=90s KPI timer (synced with global TimerProvider)
+  const chairsideTimer = useChairsideTimer();
   const [timerStartMs, setTimerStartMs] = useState<number | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState<number | null>(null);
 
@@ -106,10 +111,13 @@ export default function ChartPage() {
   const [manualCondition, setManualCondition] = useState("");
   const [manualStage, setManualStage] = useState<VisitStage>(1);
 
+  const { syncPatient } = chairsideTimer;
+
   useEffect(() => {
     const saved = loadClinicSession();
     setClinicName(saved.clinicName);
     setChairLabel(saved.chairId);
+    syncPatient(patientId);
 
     const existingDraft = loadChartDraft(patientId);
     if (existingDraft && existingDraft.findings.length > 0) {
@@ -117,13 +125,19 @@ export default function ChartPage() {
       setTranscript(existingDraft.transcript);
       setVoiceState("mapped");
       setElapsedSeconds(existingDraft.elapsedSeconds);
+    } else {
+      setFindings([]);
+      setTranscript("");
+      setVoiceState("ready");
+      setElapsedSeconds(null);
     }
 
     const savedStart = loadTimerStart(patientId);
-    if (savedStart) {
-      setTimerStartMs(savedStart);
+    setTimerStartMs(savedStart);
+    if (!savedStart && !existingDraft?.elapsedSeconds) {
+      setElapsedSeconds(null);
     }
-  }, [patientId]);
+  }, [patientId, syncPatient]);
 
   // Load patient, fees, and sample clips
   useEffect(() => {
@@ -196,6 +210,7 @@ export default function ChartPage() {
       setTimerStartMs(now);
       saveTimerStart(patientId, now);
     }
+    chairsideTimer.start(chairsideTimer.isStopped, patientId);
   };
 
   const totalLkr = useMemo(
@@ -284,9 +299,11 @@ export default function ChartPage() {
     setTimerStartMs(null);
     setElapsedSeconds(null);
     clearTimerStart(patientId);
+    chairsideTimer.reset();
   };
 
   const openToothDrawer = (fdi: number) => {
+    if (isReceptionist) return;
     setSelectedTooth(fdi);
     const defaultFee = fees.find((f) => f.code === manualCode) ?? fees[0];
     if (defaultFee) {
@@ -381,17 +398,24 @@ export default function ChartPage() {
             </div>
           </div>
 
-          {findings.length > 0 ? (
+          {findings.length > 0 && !isReceptionist ? (
             <button
               type="button"
               onClick={handleClearAll}
-              className="btn-secondary h-9 min-h-[36px] shrink-0 px-3 text-xs"
+              className="btn-secondary h-9 min-h-[36px] shrink-0 px-3 text-xs transition-all active:scale-[0.98]"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Clear Chart</span>
             </button>
           ) : null}
         </div>
+
+        {/* Receptionist read-only guard */}
+        {isReceptionist ? (
+          <div className="mt-3">
+            <ReadOnlyRoleBanner patientId={patientId} />
+          </div>
+        ) : null}
 
         {/* Honest offline notice */}
         {offlineNote ? (
@@ -425,16 +449,18 @@ export default function ChartPage() {
             <div className="flex shrink-0 flex-wrap gap-2">
               <button
                 type="button"
+                disabled={isReceptionist}
                 onClick={() => setRespeakTrigger((n) => n + 1)}
-                className="btn-secondary h-10 min-h-touch border-clinical-rct-border bg-surface text-xs text-clinical-rct-text hover:bg-amber-50"
+                className="btn-secondary h-10 min-h-touch border-clinical-rct-border bg-surface text-xs text-clinical-rct-text hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Mic className="h-4 w-4" aria-hidden="true" />
                 <span>Re-speak</span>
               </button>
               <button
                 type="button"
+                disabled={isReceptionist}
                 onClick={() => openToothDrawer(16)}
-                className="btn-primary h-10 min-h-touch text-xs"
+                className="btn-primary h-10 min-h-touch text-xs disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <span>Tap Tooth to Fix Manually</span>
               </button>
@@ -595,9 +621,10 @@ export default function ChartPage() {
 
                         <button
                           type="button"
+                          disabled={isReceptionist}
                           onClick={() => handleRemoveFinding(idx)}
                           aria-label={`Remove Tooth ${finding.tooth_fdi} ${finding.procedure_code}`}
-                          className="rounded p-1.5 text-ink-muted hover:bg-clinical-car-bg hover:text-clinical-car-text"
+                          className="rounded p-1.5 text-ink-muted hover:bg-clinical-car-bg hover:text-clinical-car-text disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -659,6 +686,7 @@ export default function ChartPage() {
         onPlaySample={handlePlaySample}
         onProceedQuote={handleProceedQuote}
         respeakTrigger={respeakTrigger}
+        readOnly={isReceptionist}
       />
 
       {/* Manual Tooth Quick-Edit Modal */}

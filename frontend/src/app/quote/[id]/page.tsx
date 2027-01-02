@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CheckCircle2,
+  Loader2,
   Lock,
   RefreshCw,
   RotateCcw,
@@ -13,7 +14,10 @@ import {
 import { AddProcedureModal } from "@/components/AddProcedureModal";
 import { AppShell } from "@/components/AppShell";
 import { QuoteTable } from "@/components/QuoteTable";
+import { ReadOnlyRoleBanner } from "@/components/ReadOnlyRoleBanner";
+import { useRole } from "@/components/RoleProvider";
 import { AllergyPill } from "@/components/StatusBadge";
+import { useChairsideTimer } from "@/components/TimerProvider";
 import { formatLkr, type QuoteLineItem } from "@/components/ToothPopover";
 import { ToothVerificationStrip } from "@/components/ToothVerificationStrip";
 import { approveQuote, fetchFees, fetchQuoteContext } from "@/lib/api";
@@ -34,6 +38,7 @@ interface UndoState {
 export default function QuotePage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
+  const { isReceptionist } = useRole();
   const patientId = params?.id ?? "p_001";
 
   const [patient, setPatient] = useState<Patient | null>(null);
@@ -45,7 +50,9 @@ export default function QuotePage() {
   const [clinicDiscount, setClinicDiscount] = useState<number>(0);
   const [installmentSplit, setInstallmentSplit] = useState<boolean>(true);
 
-  const [timerSeconds, setTimerSeconds] = useState<number>(38);
+  const chairsideTimer = useChairsideTimer();
+  const { syncPatient } = chairsideTimer;
+  const [timerSeconds, setTimerSeconds] = useState<number>(0);
   const [timerStopped, setTimerStopped] = useState<boolean>(false);
 
   const [loading, setLoading] = useState<boolean>(true);
@@ -91,13 +98,17 @@ export default function QuotePage() {
         setInstallmentSplit(ctx.quote.installment_split);
       }
 
+      syncPatient(patientId);
       const timerStart = loadTimerStart(patientId);
       if (timerStart) {
         setTimerSeconds(Math.max(0, Math.floor((Date.now() - timerStart) / 1000)));
-      } else if (draft && draft.elapsedSeconds > 0) {
+        setTimerStopped(false);
+      } else if (draft && draft.elapsedSeconds > 0 && draft.elapsedSeconds <= 1800) {
         setTimerSeconds(draft.elapsedSeconds);
-      } else if (ctx.elapsed_seconds > 0) {
-        setTimerSeconds(ctx.elapsed_seconds);
+        setTimerStopped(false);
+      } else {
+        setTimerSeconds(0);
+        setTimerStopped(false);
       }
     } catch (err) {
       setError(
@@ -108,20 +119,37 @@ export default function QuotePage() {
     } finally {
       setLoading(false);
     }
-  }, [patientId]);
+  }, [patientId, syncPatient]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
-  // Live chairside timer while dentist reviews/edits the quote
+  // Sync elapsed seconds with global TimerProvider only when it belongs to this patient
+  const sameTimerPatient =
+    !chairsideTimer.patientId || chairsideTimer.patientId === patientId;
+  const displayTimerSeconds =
+    sameTimerPatient && chairsideTimer.elapsedSeconds !== null
+      ? chairsideTimer.elapsedSeconds
+      : timerSeconds;
+  const displayTimerStopped =
+    (sameTimerPatient && chairsideTimer.isStopped) || timerStopped;
+
+  // Live chairside timer while dentist reviews/edits the quote (fallback when global timer idle)
   useEffect(() => {
-    if (loading || error || timerStopped) return;
+    if (
+      loading ||
+      error ||
+      displayTimerStopped ||
+      chairsideTimer.isRunning
+    ) {
+      return;
+    }
     const id = window.setInterval(() => {
       setTimerSeconds((prev) => prev + 1);
     }, 1000);
     return () => window.clearInterval(id);
-  }, [loading, error, timerStopped]);
+  }, [loading, error, displayTimerStopped, chairsideTimer.isRunning]);
 
   // Clean up pending Undo toast timer on unmount
   useEffect(() => {
@@ -225,15 +253,29 @@ export default function QuotePage() {
   }, [items, clinicDiscount]);
 
   const handleApproveAndGenerate = async () => {
-    if (items.length === 0 || isApproving) return;
+    if (isReceptionist || items.length === 0 || isApproving) return;
 
     setIsApproving(true);
     setApproveError(null);
-    const finalSeconds = timerSeconds;
+    const finalSeconds =
+      chairsideTimer.stop(displayTimerSeconds, patientId) ?? displayTimerSeconds;
+    setTimerSeconds(finalSeconds);
     setTimerStopped(true);
 
     try {
-      await approveQuote({
+      const approvedItems = items.map((item) => ({
+        id: item.id,
+        tooth_fdi: item.tooth_fdi,
+        surface: item.surface,
+        condition: item.condition,
+        procedure_code: item.procedure_code,
+        fee_lkr: Math.max(0, item.fee_lkr - item.adjustment_lkr),
+        visit_stage: item.visit_stage,
+        confidence: item.confidence,
+        confirmed: true,
+      }));
+
+      const savedQuote = await approveQuote({
         patient_id: patientId,
         total_lkr: totals.totalEstimate,
         adjustment_lkr: totals.appliedDiscount + totals.rowAdjustments,
@@ -243,18 +285,18 @@ export default function QuotePage() {
         visit3_lkr: totals.visit3,
         is_locked: true,
         elapsed_seconds: finalSeconds,
-        items: items.map((item) => ({
-          id: item.id,
-          tooth_fdi: item.tooth_fdi,
-          surface: item.surface,
-          condition: item.condition,
-          procedure_code: item.procedure_code,
-          fee_lkr: Math.max(0, item.fee_lkr - item.adjustment_lkr),
-          visit_stage: item.visit_stage,
-          confidence: item.confidence,
-          confirmed: true,
-        })),
+        items: approvedItems,
       });
+
+      // Mirror the approved snapshot in sessionStorage as an instant M4 -> M5 offline bridge
+      try {
+        window.sessionStorage.setItem(
+          `dentflow_quote_${patientId}`,
+          JSON.stringify({ quote: savedQuote, findings: approvedItems })
+        );
+      } catch {
+        // Ignore storage quota / privacy mode errors
+      }
 
       clearTimerStart(patientId);
       setApprovedBanner(
@@ -265,6 +307,7 @@ export default function QuotePage() {
       }, 700);
     } catch (err) {
       setTimerStopped(false);
+      chairsideTimer.resume();
       setApproveError(
         err instanceof Error ? err.message : "Failed to approve quote."
       );
@@ -284,8 +327,8 @@ export default function QuotePage() {
       clinicName={clinicName}
       patientId={patientId}
       chairLabel={patient?.chair_id ?? "Chair 01"}
-      timerSeconds={timerSeconds}
-      timerStopped={timerStopped}
+      timerSeconds={displayTimerSeconds}
+      timerStopped={displayTimerStopped}
     >
       <div className="space-y-5 pb-20">
         {/* Top Context Header */}
@@ -322,6 +365,9 @@ export default function QuotePage() {
           ) : null}
         </div>
 
+        {/* Receptionist read-only guard */}
+        {isReceptionist ? <ReadOnlyRoleBanner patientId={patientId} /> : null}
+
         {loading ? (
           <div className="rounded-xl border border-border bg-surface p-10 text-center text-sm text-ink-secondary">
             Loading treatment quote for {patientId}...
@@ -349,10 +395,12 @@ export default function QuotePage() {
             <QuoteTable
               items={items}
               fees={fees}
-              disabled={isApproving}
+              disabled={isReceptionist || isApproving}
               onUpdateItem={handleUpdateItem}
               onDeleteItem={handleDeleteItem}
-              onOpenAddModal={() => setIsAddModalOpen(true)}
+              onOpenAddModal={() => {
+                if (!isReceptionist) setIsAddModalOpen(true);
+              }}
             />
 
             {/* M4.4: Pay-Per-Visit Installment Split + Dark Summary Card */}
@@ -373,8 +421,9 @@ export default function QuotePage() {
                     role="switch"
                     aria-checked={installmentSplit}
                     aria-label="Toggle pay-per-visit installment split"
+                    disabled={isReceptionist || isApproving}
                     onClick={() => setInstallmentSplit((v) => !v)}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
                       installmentSplit ? "bg-brand" : "bg-border-strong"
                     }`}
                   >
@@ -451,7 +500,11 @@ export default function QuotePage() {
                   ) : null}
 
                   <div className="flex items-center justify-between gap-3 text-slate-300">
-                    <label htmlFor="clinic-discount" className="text-sm">
+                    <label
+                      htmlFor="clinic-discount"
+                      title="Extra overall discount subtracted from the entire treatment plan total (LKR)"
+                      className="text-sm"
+                    >
                       Clinic Discount (LKR)
                     </label>
                     <input
@@ -459,8 +512,10 @@ export default function QuotePage() {
                       type="number"
                       min={0}
                       step={100}
-                      disabled={isApproving}
-                      value={clinicDiscount}
+                      placeholder="0"
+                      title="Extra overall discount subtracted from the entire treatment plan total (LKR)"
+                      disabled={isReceptionist || isApproving}
+                      value={clinicDiscount === 0 ? "" : clinicDiscount}
                       onChange={(e) =>
                         setClinicDiscount(
                           Math.max(
@@ -469,7 +524,7 @@ export default function QuotePage() {
                           )
                         )
                       }
-                      className="clinical-num h-8 w-28 rounded-md border border-slate-700 bg-slate-800 px-2.5 text-right text-sm font-medium text-white focus:border-teal-400 focus:outline-none disabled:opacity-60"
+                      className="clinical-num h-8 w-28 rounded-md border border-slate-700 bg-slate-800 px-2.5 text-right text-sm font-medium text-white placeholder:text-slate-500 focus:border-teal-400 focus:outline-none disabled:opacity-60"
                     />
                   </div>
                 </div>
@@ -508,7 +563,8 @@ export default function QuotePage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
               <Link
                 href={`/chart/${patientId}`}
-                className="inline-flex min-h-touch items-center gap-1.5 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-ink-secondary transition-colors hover:bg-muted-surface hover:text-ink-primary"
+                prefetch={true}
+                className="inline-flex min-h-touch items-center gap-1.5 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-ink-secondary transition-all hover:bg-muted-surface hover:text-ink-primary active:scale-[0.98]"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back to Voice Chart
@@ -516,11 +572,15 @@ export default function QuotePage() {
 
               <button
                 type="button"
-                disabled={items.length === 0 || isApproving}
+                disabled={isReceptionist || items.length === 0 || isApproving}
                 onClick={handleApproveAndGenerate}
-                className="inline-flex min-h-touch items-center gap-2 rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+                className="inline-flex min-h-touch items-center gap-2 rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-brand-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
               >
-                <CheckCircle2 className="h-4 w-4" />
+                {isApproving ? (
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                )}
                 {isApproving
                   ? "Locking Quote..."
                   : "Approve & Generate Patient Pass"}

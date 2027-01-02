@@ -1,7 +1,7 @@
 import {
   CalendarCheck2,
   Pill,
-  Sparkles,
+  ShieldCheck,
   Utensils,
 } from "lucide-react";
 import {
@@ -24,7 +24,7 @@ function AftercareIcon({ type }: { type: AftercareItemCopy["icon"] }) {
     case "pill":
       return <Pill className={cls} aria-hidden="true" />;
     case "sparkles":
-      return <Sparkles className={cls} aria-hidden="true" />;
+      return <ShieldCheck className={cls} aria-hidden="true" />;
     case "calendar":
       return <CalendarCheck2 className={cls} aria-hidden="true" />;
   }
