@@ -43,6 +43,7 @@ import {
   formatLkr,
   localFallbackParse,
   parseVoiceTranscript,
+  updatePatientStatus,
   type SampleVoiceClip,
 } from "@/lib/api";
 import {
@@ -181,6 +182,23 @@ export default function ChartPage() {
       active = false;
     };
   }, [patientId, chairLabel]);
+
+  // Move a waiting patient into "in_chair" automatically when the Dentist opens charting
+  useEffect(() => {
+    if (!patient || isReceptionist || patient.status !== "waiting") return;
+    if (offlineNote) return;
+    let active = true;
+    updatePatientStatus(patient.id, "in_chair")
+      .then((updated) => {
+        if (active) setPatient(updated);
+      })
+      .catch(() => {
+        // Non-fatal if offline or backend unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, [patient, isReceptionist, offlineNote]);
 
   // Live 1s timer tick once started
   useEffect(() => {

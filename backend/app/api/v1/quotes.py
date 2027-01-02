@@ -211,4 +211,8 @@ def create_or_lock_quote(payload: QuoteCreate):
             },
         )
 
+    # Advance patient queue status to completed when a quote is approved & locked
+    if payload.is_locked and patient.get("status") != "completed":
+        db.update_row("patients", "id", payload.patient_id, {"status": "completed"})
+
     return saved_quote

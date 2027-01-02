@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import {
   Check,
   CheckCircle2,
@@ -26,6 +25,7 @@ interface ShareSidebarProps {
   onTogglePdpaConsent: (checked: boolean) => void;
   onOpenWhatsAppModal: () => void;
   onCopyWhatsAppMessage?: () => Promise<boolean> | boolean;
+  onFinish?: () => Promise<void> | void;
   onDownloadPdf: () => void;
   isGeneratingPdf: boolean;
 }
@@ -41,10 +41,22 @@ export function ShareSidebar({
   onTogglePdpaConsent,
   onOpenWhatsAppModal,
   onCopyWhatsAppMessage,
+  onFinish,
   onDownloadPdf,
   isGeneratingPdf,
 }: ShareSidebarProps) {
   const [copiedMessage, setCopiedMessage] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+
+  const handleFinishClick = async () => {
+    if (finishing) return;
+    setFinishing(true);
+    try {
+      await onFinish?.();
+    } finally {
+      setFinishing(false);
+    }
+  };
 
   const handleCopyClick = async () => {
     if (!onCopyWhatsAppMessage) return;
@@ -231,12 +243,17 @@ export function ShareSidebar({
           </span>
         </button>
 
-        <Link
-          href="/queue"
-          className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-handout-teal px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-handout-teal-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-handout-teal/40 focus-visible:ring-offset-1"
+        <button
+          type="button"
+          onClick={() => void handleFinishClick()}
+          disabled={finishing}
+          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-handout-teal px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-handout-teal-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-handout-teal/40 focus-visible:ring-offset-1 disabled:opacity-70"
         >
-          {ui.finishReturnQueueBtn}
-        </Link>
+          {finishing ? (
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+          ) : null}
+          <span>{ui.finishReturnQueueBtn}</span>
+        </button>
       </div>
     </aside>
   );

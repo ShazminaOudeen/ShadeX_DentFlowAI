@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PdfHandout } from "@/components/PdfHandout";
 import { useRole } from "@/components/RoleProvider";
 import { HandoutHeader } from "@/components/handout/HandoutHeader";
@@ -19,6 +20,7 @@ import {
   groupFindingsByVisit,
   type HandoutResult,
 } from "@/lib/handout";
+import { updatePatientStatus } from "@/lib/api";
 import { downloadHandoutA4Pdf, type PdfSavedInfo } from "@/lib/pdf";
 import type { LanguageCode } from "@/lib/types";
 
@@ -32,6 +34,7 @@ interface HandoutPageProps {
 }
 
 export default function HandoutPage({ params, searchParams }: HandoutPageProps) {
+  const router = useRouter();
   const { isReceptionist } = useRole();
   const patientId = decodeURIComponent(params.id);
   const requestedQuoteId = searchParams?.quote?.trim() || null;
@@ -162,6 +165,11 @@ export default function HandoutPage({ params, searchParams }: HandoutPageProps) 
                 summaryText
               );
               window.open(shareUrl, "_blank", "noopener,noreferrer");
+              if (data.patient.status !== "completed") {
+                void updatePatientStatus(data.patient.id, "completed").catch(() => {
+                  // Non-fatal: share link already opened
+                });
+              }
             }}
             onCopyWhatsAppMessage={async () => {
               try {
@@ -171,6 +179,16 @@ export default function HandoutPage({ params, searchParams }: HandoutPageProps) 
               } catch {
                 return false;
               }
+            }}
+            onFinish={async () => {
+              if (data.patient.status !== "completed") {
+                try {
+                  await updatePatientStatus(data.patient.id, "completed");
+                } catch {
+                  // Non-fatal: still return user to queue
+                }
+              }
+              router.push("/queue");
             }}
             onDownloadPdf={handleDownloadPdf}
             isGeneratingPdf={isGeneratingPdf}
