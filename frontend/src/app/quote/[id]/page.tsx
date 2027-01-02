@@ -43,6 +43,7 @@ export default function QuotePage() {
 
   const [patient, setPatient] = useState<Patient | null>(null);
   const [clinicName, setClinicName] = useState<string>(CLINIC_CHAIRS[0].clinicName);
+  const [chairLabel, setChairLabel] = useState<string>(CLINIC_CHAIRS[0].chairId);
   const [existingQuote, setExistingQuote] = useState<Quote | null>(null);
   const [fees, setFees] = useState<FeeScheduleItem[]>([]);
   const [items, setItems] = useState<QuoteLineItem[]>([]);
@@ -71,6 +72,7 @@ export default function QuotePage() {
     setError(null);
     const savedSession = loadClinicSession();
     setClinicName(savedSession.clinicName);
+    setChairLabel(savedSession.chairId);
 
     try {
       const [ctx, feeList] = await Promise.all([
@@ -326,7 +328,7 @@ export default function QuotePage() {
     <AppShell
       clinicName={clinicName}
       patientId={patientId}
-      chairLabel={patient?.chair_id ?? "Chair 01"}
+      chairLabel={patient?.chair_id ?? chairLabel}
       timerSeconds={displayTimerSeconds}
       timerStopped={displayTimerStopped}
     >

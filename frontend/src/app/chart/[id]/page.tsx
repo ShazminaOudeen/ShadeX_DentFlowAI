@@ -361,7 +361,7 @@ export default function ChartPage() {
   return (
     <AppShell
       clinicName={clinicName}
-      chairLabel={chairLabel}
+      chairLabel={patient?.chair_id ?? chairLabel}
       patientId={patientId}
       timerSeconds={elapsedSeconds}
     >
