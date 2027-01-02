@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   ChevronDown,
+  FileText,
   MessageSquare,
   Mic,
   ShieldCheck,
@@ -20,16 +21,68 @@ import {
 } from "@/lib/clinicState";
 import type { UserRole } from "@/lib/types";
 
+const HERO_SLIDES = [
+  {
+    headline: "Voice-to-charting built for busy dental operatories.",
+    subcopy:
+      "Hands-free chairside FDI charting, staged LKR quotes, and bilingual patient handouts for Sri Lankan private dental clinics.",
+  },
+  {
+    headline: "Staged LKR quotes approved in under 90 seconds.",
+    subcopy:
+      "Verify mapped teeth side by side, split Visit 1, 2 & 3 fees clearly, and lock an itemized plan before the patient leaves the chair.",
+  },
+  {
+    headline: "Clear handouts in Sinhala, Tamil & English.",
+    subcopy:
+      "Export crisp A4 PDF reports and share consent-gated WhatsApp summaries so every patient understands their care plan.",
+  },
+] as const;
+
 export default function LaunchPage() {
   const { activeRole, setActiveRole } = useRole();
   const [chairId, setChairId] = useState(CLINIC_CHAIRS[0].chairId);
   const [role, setRole] = useState<UserRole>(activeRole);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [slideVisible, setSlideVisible] = useState(true);
 
   useEffect(() => {
     const saved = loadClinicSession();
     setChairId(saved.chairId);
     setRole(activeRole);
   }, [activeRole]);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    let fadeTimeout: number | null = null;
+    const interval = window.setInterval(() => {
+      setSlideVisible(false);
+      fadeTimeout = window.setTimeout(() => {
+        setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+        setSlideVisible(true);
+      }, 280);
+    }, 4000);
+
+    return () => {
+      window.clearInterval(interval);
+      if (fadeTimeout !== null) window.clearTimeout(fadeTimeout);
+    };
+  }, []);
+
+  const handleSelectSlide = (index: number) => {
+    if (index === activeSlide) return;
+    setSlideVisible(false);
+    window.setTimeout(() => {
+      setActiveSlide(index);
+      setSlideVisible(true);
+    }, 180);
+  };
+
+  const currentHero = HERO_SLIDES[activeSlide];
 
   const selectRole = (nextRole: UserRole) => {
     setRole(nextRole);
@@ -56,7 +109,7 @@ export default function LaunchPage() {
             <BrandMark size="md" inverted />
             <div>
               <p className="text-base font-semibold tracking-tight leading-tight">
-                DentFlow AI
+                DentFlowAI
               </p>
               <p className="text-[11px] font-medium uppercase tracking-wider text-white/75">
                 Chairside Clinical Copilot
@@ -64,29 +117,64 @@ export default function LaunchPage() {
             </div>
           </div>
 
-          <h1 className="mt-12 text-3xl font-bold leading-[1.12] tracking-tight sm:text-[38px]">
-            Voice-to-charting built for busy dental operatories.
-          </h1>
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/80">
-            Hands-free chairside FDI charting, staged LKR quotes, and bilingual
-            patient handouts for Sri Lankan private dental clinics.
-          </p>
+          <div
+            className={`mt-12 min-h-[196px] transition-opacity duration-300 ${
+              slideVisible ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            <h1 className="text-3xl font-bold leading-[1.12] tracking-tight sm:text-[38px]">
+              {currentHero.headline}
+            </h1>
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/80">
+              {currentHero.subcopy}
+            </p>
+          </div>
 
-          <ul className="mt-8 space-y-2.5">
-            <li className="inline-flex w-full max-w-xs items-center gap-2.5 rounded-md border border-white/15 bg-white/10 px-3.5 py-2.5 text-sm font-medium text-white">
-              <Mic className="h-4 w-4 shrink-0 text-white/90" aria-hidden="true" />
-              <span>Glove-Free Voice FDI Charting</span>
+          <ul className="mt-6 space-y-2.5">
+            <li>
+              <button
+                type="button"
+                onClick={() => handleSelectSlide(0)}
+                className={`inline-flex w-full max-w-xs items-center gap-2.5 rounded-md border px-3.5 py-2.5 text-left text-sm font-medium text-white transition-colors ${
+                  activeSlide === 0
+                    ? "border-white/45 bg-white/20"
+                    : "border-white/15 bg-white/10 hover:bg-white/15"
+                }`}
+              >
+                <Mic className="h-4 w-4 shrink-0 text-white/90" aria-hidden="true" />
+                <span>Glove-Free Voice FDI Charting</span>
+              </button>
             </li>
-            <li className="inline-flex w-full max-w-xs items-center gap-2.5 rounded-md border border-white/15 bg-white/10 px-3.5 py-2.5 text-sm font-medium text-white">
-              <ToothMark className="h-4 w-4 shrink-0 text-white/90" />
-              <span>Visual Tooth Reports</span>
+            <li>
+              <button
+                type="button"
+                onClick={() => handleSelectSlide(1)}
+                className={`inline-flex w-full max-w-xs items-center gap-2.5 rounded-md border px-3.5 py-2.5 text-left text-sm font-medium text-white transition-colors ${
+                  activeSlide === 1
+                    ? "border-white/45 bg-white/20"
+                    : "border-white/15 bg-white/10 hover:bg-white/15"
+                }`}
+              >
+                <ToothMark className="h-4 w-4 shrink-0 text-white/90" />
+                <span>Visual Tooth Reports</span>
+              </button>
             </li>
-            <li className="inline-flex w-full max-w-xs items-center gap-2.5 rounded-md border border-white/15 bg-white/10 px-3.5 py-2.5 text-sm font-medium text-white">
-              <MessageSquare
-                className="h-4 w-4 shrink-0 text-white/90"
-                aria-hidden="true"
-              />
-              <span>Sinhala / Tamil / English Summaries</span>
+            <li>
+              <button
+                type="button"
+                onClick={() => handleSelectSlide(2)}
+                className={`inline-flex w-full max-w-xs items-center gap-2.5 rounded-md border px-3.5 py-2.5 text-left text-sm font-medium text-white transition-colors ${
+                  activeSlide === 2
+                    ? "border-white/45 bg-white/20"
+                    : "border-white/15 bg-white/10 hover:bg-white/15"
+                }`}
+              >
+                <MessageSquare
+                  className="h-4 w-4 shrink-0 text-white/90"
+                  aria-hidden="true"
+                />
+                <span>Sinhala / Tamil / English Summaries</span>
+              </button>
             </li>
           </ul>
         </div>
@@ -199,7 +287,11 @@ export default function LaunchPage() {
               onClick={persistSession}
               className="btn-secondary w-full border-brand/40 text-brand transition-all hover:bg-brand-soft active:scale-[0.98]"
             >
-              <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {role === "receptionist" ? (
+                <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
+              )}
               <span>
                 {role === "receptionist"
                   ? "Jump to Patient Handout Demo"
