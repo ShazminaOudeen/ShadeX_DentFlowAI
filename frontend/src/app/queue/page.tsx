@@ -464,15 +464,25 @@ export default function QueuePage() {
                     </Link>
 
                     {isReceptionist ? (
-                      <Link
-                        href={`/handout/${patient.id}`}
-                        prefetch={true}
-                        className="btn-secondary h-10 min-h-touch px-3.5 text-xs transition-all active:scale-[0.98] sm:text-sm"
-                      >
-                        <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span>View Handout</span>
-                        <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      </Link>
+                      patient.has_quote === false ? (
+                        <span
+                          title="Waiting for Dentist voice charting and approved quote"
+                          className="inline-flex h-10 min-h-touch cursor-not-allowed items-center gap-1.5 rounded-md border border-border bg-muted-surface px-3 text-xs font-medium text-ink-muted sm:text-sm"
+                        >
+                          <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>No Handout Yet</span>
+                        </span>
+                      ) : (
+                        <Link
+                          href={`/handout/${patient.id}`}
+                          prefetch={true}
+                          className="btn-secondary h-10 min-h-touch px-3.5 text-xs transition-all active:scale-[0.98] sm:text-sm"
+                        >
+                          <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>View Handout</span>
+                          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        </Link>
+                      )
                     ) : (
                       <Link
                         href={`/chart/${patient.id}`}

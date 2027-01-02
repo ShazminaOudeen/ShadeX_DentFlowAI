@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PdfHandout } from "@/components/PdfHandout";
+import { useRole } from "@/components/RoleProvider";
 import { HandoutHeader } from "@/components/handout/HandoutHeader";
 import {
   HandoutLoadingSkeleton,
   HandoutNotFoundState,
+  HandoutNotReadyState,
 } from "@/components/handout/HandoutStates";
 import { PdfSavedModal } from "@/components/handout/PdfSavedModal";
 import { ShareSidebar } from "@/components/handout/ShareSidebar";
@@ -30,6 +32,7 @@ interface HandoutPageProps {
 }
 
 export default function HandoutPage({ params, searchParams }: HandoutPageProps) {
+  const { isReceptionist } = useRole();
   const patientId = decodeURIComponent(params.id);
   const requestedQuoteId = searchParams?.quote?.trim() || null;
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -96,6 +99,15 @@ export default function HandoutPage({ params, searchParams }: HandoutPageProps) 
 
   if (result.status === "not_found") {
     return <HandoutNotFoundState patientId={result.patientId} />;
+  }
+
+  if (result.status === "not_ready") {
+    return (
+      <HandoutNotReadyState
+        patient={result.patient}
+        isReceptionist={isReceptionist}
+      />
+    );
   }
 
   const { data } = result;

@@ -37,6 +37,7 @@ export interface Patient {
   status: PatientStatus;
   chair_id: string;
   created_at: string;
+  has_quote?: boolean;
 }
 
 export interface FeeScheduleItem {

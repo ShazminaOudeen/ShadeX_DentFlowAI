@@ -35,6 +35,7 @@ class PatientOut(BaseModel):
     status: PatientStatus
     chair_id: str
     created_at: str
+    has_quote: bool = False
 
 
 class FeeScheduleItem(BaseModel):

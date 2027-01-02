@@ -372,6 +372,7 @@ export interface HandoutData {
 
 export type HandoutResult =
   | { status: "ok"; data: HandoutData }
+  | { status: "not_ready"; patient: Patient }
   | { status: "not_found"; patientId: string };
 
 interface StoredQuoteSnapshot {
@@ -439,10 +440,10 @@ async function fetchWithTimeout(
   }
 }
 
-function resolveClinicalPlanForPatient(patient: Patient): {
+function resolveFallbackPlanForPatient(patient: Patient): {
   findings: ToothFinding[];
   quote: Quote;
-} {
+} | null {
   const m4Snapshot = readM4ClientSnapshot(patient.id);
   if (m4Snapshot) {
     return {
@@ -459,28 +460,14 @@ function resolveClinicalPlanForPatient(patient: Patient): {
     };
   }
 
-  // Default seeded multi-visit demo plan for other queue patients / new walk-ins
-  return {
-    findings: PRIMARY_DEMO_FINDINGS.map((f) => ({ ...f })),
-    quote: {
-      id: `q_${patient.id}`,
-      patient_id: patient.id,
-      total_lkr: 53000,
-      adjustment_lkr: 0,
-      installment_split: true,
-      visit1_lkr: 22500,
-      visit2_lkr: 6500,
-      visit3_lkr: 24000,
-      is_locked: true,
-      approved_at: patient.created_at,
-    },
-  };
+  // Never fabricate another patient's clinical plan for an uncharted walk-in
+  return null;
 }
 
 /**
  * Fetches live quote context (`GET /api/v1/quotes/{id}`), patient, and fee schedule
- * (`GET /api/v1/fees`). Falls back gracefully to seed data if backend is offline or
- * no locked quote exists yet.
+ * (`GET /api/v1/fees`). Returns `not_ready` when a patient has no charted/approved
+ * quote yet so another patient's findings are never displayed by mistake.
  */
 export async function getHandoutData(
   patientId: string,
@@ -496,7 +483,7 @@ export async function getHandoutData(
   let liveFees: readonly FeeScheduleItem[] | null = null;
   let liveQuote: Quote | null = null;
   let liveFindings: ToothFinding[] | null = null;
-  let apiReachable = false;
+  let quoteEndpointOk = false;
 
   const quoteUrl = cleanQuoteId
     ? `${API_BASE_URL}/quotes/${encodeURIComponent(cleanId)}?quote_id=${encodeURIComponent(cleanQuoteId)}`
@@ -509,7 +496,7 @@ export async function getHandoutData(
   ]);
 
   if (quoteSettled.status === "fulfilled" && quoteSettled.value.ok) {
-    apiReachable = true;
+    quoteEndpointOk = true;
     const ctx = (await quoteSettled.value.json()) as {
       patient?: Patient;
       quote?: Quote | null;
@@ -523,7 +510,6 @@ export async function getHandoutData(
   }
 
   if (feesSettled.status === "fulfilled" && feesSettled.value.ok) {
-    apiReachable = true;
     const parsedFees = (await feesSettled.value.json()) as FeeScheduleItem[];
     if (Array.isArray(parsedFees) && parsedFees.length > 0) {
       liveFees = parsedFees;
@@ -531,7 +517,6 @@ export async function getHandoutData(
   }
 
   if (patientSettled.status === "fulfilled") {
-    apiReachable = true;
     if (patientSettled.value.status === 404 && !livePatient) {
       return { status: "not_found", patientId: cleanId };
     }
@@ -546,18 +531,52 @@ export async function getHandoutData(
   }
 
   const feeMap = buildFeeMap(liveFees ?? MOCK_SEED_FEES);
-  const fallbackPlan = resolveClinicalPlanForPatient(resolvedPatient);
-  const findings = liveFindings ?? fallbackPlan.findings;
-  const quote = liveQuote ?? fallbackPlan.quote;
+
+  if (liveQuote && liveFindings) {
+    return {
+      status: "ok",
+      data: {
+        patient: resolvedPatient,
+        findings: liveFindings,
+        quote: liveQuote,
+        feeMap,
+        source: "api",
+      },
+    };
+  }
+
+  // If the backend responded and confirmed no approved quote exists yet, only honor a
+  // local post-approve snapshot from this browser session (never substitute seed plans).
+  if (quoteEndpointOk) {
+    const m4Snapshot = readM4ClientSnapshot(resolvedPatient.id);
+    if (!m4Snapshot) {
+      return { status: "not_ready", patient: resolvedPatient };
+    }
+    return {
+      status: "ok",
+      data: {
+        patient: resolvedPatient,
+        findings: m4Snapshot.findings.map((f) => ({ ...f })),
+        quote: { ...m4Snapshot.quote, patient_id: resolvedPatient.id },
+        feeMap,
+        source: "mock-fallback",
+      },
+    };
+  }
+
+  const fallbackPlan = resolveFallbackPlanForPatient(resolvedPatient);
+  if (!fallbackPlan) {
+    return { status: "not_ready", patient: resolvedPatient };
+  }
 
   return {
     status: "ok",
     data: {
       patient: resolvedPatient,
-      findings,
-      quote,
+      findings: fallbackPlan.findings,
+      quote: fallbackPlan.quote,
       feeMap,
-      source: apiReachable && liveQuote && liveFindings ? "api" : "mock-fallback",
+      source: "mock-fallback",
     },
   };
 }

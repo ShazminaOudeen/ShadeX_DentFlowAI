@@ -10,6 +10,19 @@ from app.core.schemas import PatientCreate, PatientOut, PatientStatusUpdate
 router = APIRouter(prefix="/queue", tags=["Queue"])
 
 
+def _patients_with_quote_ids() -> set[str]:
+    return {
+        q["patient_id"]
+        for q in db.list_rows("quotes")
+        if q.get("patient_id")
+    }
+
+
+def _attach_has_quote(patient: dict, quoted_ids: set[str] | None = None) -> dict:
+    ids = quoted_ids if quoted_ids is not None else _patients_with_quote_ids()
+    return {**patient, "has_quote": patient.get("id") in ids}
+
+
 @router.get("", response_model=list[PatientOut])
 def list_queue(
     status_filter: Literal["all", "in_chair", "waiting", "completed"] = Query(
@@ -17,9 +30,13 @@ def list_queue(
     ),
 ):
     """List clinic queue patients filtered by status (all | in_chair | waiting | completed)."""
-    if status_filter == "all":
-        return db.list_rows("patients")
-    return db.list_rows("patients", {"status": status_filter})
+    rows = (
+        db.list_rows("patients")
+        if status_filter == "all"
+        else db.list_rows("patients", {"status": status_filter})
+    )
+    quoted_ids = _patients_with_quote_ids()
+    return [_attach_has_quote(r, quoted_ids) for r in rows]
 
 
 @router.get("/{patient_id}", response_model=PatientOut)
@@ -31,7 +48,7 @@ def get_patient(patient_id: str):
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Patient '{patient_id}' not found.",
         )
-    return patient
+    return _attach_has_quote(patient)
 
 
 @router.post("", response_model=PatientOut, status_code=status.HTTP_201_CREATED)
@@ -47,7 +64,8 @@ def create_walk_in(payload: PatientCreate):
         "chair_id": payload.chair_id.strip() or "Chair 01",
         "created_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
     }
-    return db.insert_row("patients", new_patient)
+    saved = db.insert_row("patients", new_patient)
+    return {**saved, "has_quote": False}
 
 
 @router.patch("/{patient_id}/status", response_model=PatientOut)
@@ -59,4 +77,4 @@ def update_patient_status(patient_id: str, payload: PatientStatusUpdate):
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Patient '{patient_id}' not found.",
         )
-    return updated
+    return _attach_has_quote(updated)
