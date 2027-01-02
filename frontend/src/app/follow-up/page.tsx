@@ -305,7 +305,7 @@ export default function FollowUpPage() {
             <p className="mt-1 text-xs text-ink-muted">
               {loading
                 ? "Calculating from consultations..."
-                : `vs. ${summary?.baseline_manual_seconds ?? 120}s manual baseline · avg ${summary?.avg_charting_seconds ?? 0}s`}
+                : `vs. ${summary?.baseline_manual_seconds ?? 120}s baseline · avg ${summary?.avg_charting_seconds ?? 0}s (excl. idle >300s)`}
             </p>
           </div>
 
