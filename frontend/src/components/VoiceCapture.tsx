@@ -51,6 +51,8 @@ interface VoiceCaptureProps {
   onProceedQuote: () => void;
   /** Increment to trigger mic re-listen from Recovery Banner */
   respeakTrigger?: number;
+  /** Lock voice & sample controls when viewed in Receptionist read-only mode */
+  readOnly?: boolean;
 }
 
 export function VoiceCapture({
@@ -68,6 +70,7 @@ export function VoiceCapture({
   onPlaySample,
   onProceedQuote,
   respeakTrigger = 0,
+  readOnly = false,
 }: VoiceCaptureProps) {
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const finalTranscriptRef = useRef("");
@@ -205,11 +208,15 @@ export function VoiceCapture({
             <button
               type="button"
               onClick={isRecording ? stopRecording : startRecording}
-              disabled={voiceState === "parsing"}
+              disabled={readOnly || voiceState === "parsing"}
               aria-label={
-                isRecording ? "Stop listening and map findings" : "Start voice charting"
+                readOnly
+                  ? "Voice charting restricted to Dentist"
+                  : isRecording
+                    ? "Stop listening and map findings"
+                    : "Start voice charting"
               }
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-white/15 text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:opacity-60 ${micButtonClass}`}
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-white/15 text-white transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:cursor-not-allowed disabled:opacity-50 ${micButtonClass}`}
             >
               {voiceState === "parsing" ? (
                 <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
@@ -272,8 +279,9 @@ export function VoiceCapture({
                 <select
                   id="sample-clip-select"
                   value={activeSample.id}
+                  disabled={readOnly}
                   onChange={(e) => onSelectSampleId(e.target.value)}
-                  className="h-10 max-w-[230px] rounded-md border border-slate-700 bg-slate-900 px-2.5 text-xs text-slate-100 focus:border-teal-500 focus:outline-none"
+                  className="h-10 max-w-[230px] rounded-md border border-slate-700 bg-slate-900 px-2.5 text-xs text-slate-100 focus:border-teal-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {samples.map((clip) => (
                     <option key={clip.id} value={clip.id}>
@@ -284,9 +292,9 @@ export function VoiceCapture({
 
                 <button
                   type="button"
-                  disabled={voiceState === "parsing"}
+                  disabled={readOnly || voiceState === "parsing"}
                   onClick={() => onPlaySample(activeSample)}
-                  className="inline-flex h-10 min-h-touch items-center gap-1.5 rounded-md border border-slate-600 bg-slate-800 px-3 text-xs font-medium text-white transition-colors hover:bg-slate-700 disabled:opacity-50"
+                  className="inline-flex h-10 min-h-touch items-center gap-1.5 rounded-md border border-slate-600 bg-slate-800 px-3 text-xs font-medium text-white transition-all hover:bg-slate-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                   <span>Play Sample Voice Note</span>
@@ -298,8 +306,9 @@ export function VoiceCapture({
           {/* Right: Proceed to Quote */}
           <button
             type="button"
+            disabled={readOnly}
             onClick={onProceedQuote}
-            className="btn-primary shrink-0 border border-teal-400/20"
+            className="btn-primary shrink-0 border border-teal-400/20 transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <span>Review Treatment Quote</span>
             <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />

@@ -549,7 +549,7 @@ export default function FollowUpPage() {
                           <button
                             type="button"
                             onClick={() => setSelectedReminder(row)}
-                            className="btn-secondary min-h-[38px] whitespace-nowrap px-3 text-xs"
+                            className="btn-secondary min-h-[38px] whitespace-nowrap px-3 text-xs transition-all active:scale-[0.98]"
                           >
                             <MessageSquare className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                             <span>Send Reminder</span>
@@ -632,7 +632,7 @@ export default function FollowUpPage() {
                       <button
                         type="button"
                         onClick={() => setSelectedReminder(row)}
-                        className="btn-primary w-full sm:w-auto"
+                        className="btn-primary w-full transition-all active:scale-[0.98] sm:w-auto"
                       >
                         <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
                         <span>Send Reminder</span>

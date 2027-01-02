@@ -8,6 +8,8 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock,
+  FileText,
+  Loader2,
   Mic,
   Plus,
   RefreshCw,
@@ -16,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { useRole } from "@/components/RoleProvider";
 import { AllergyPill } from "@/components/StatusBadge";
 import {
   createWalkIn,
@@ -52,6 +55,7 @@ const STATUS_META: Record<
 
 export default function QueuePage() {
   const router = useRouter();
+  const { isReceptionist } = useRole();
   const [clinicName, setClinicName] = useState(CLINIC_CHAIRS[0].clinicName);
   const [chairLabel, setChairLabel] = useState(CLINIC_CHAIRS[0].chairId);
 
@@ -448,14 +452,27 @@ export default function QueuePage() {
                     </select>
                   </div>
 
-                  <Link
-                    href={`/chart/${patient.id}`}
-                    className="btn-primary h-10 min-h-touch px-3.5 text-xs sm:text-sm"
-                  >
-                    <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>Launch Charting</span>
-                    <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  </Link>
+                  {isReceptionist ? (
+                    <Link
+                      href={`/handout/${patient.id}`}
+                      prefetch={true}
+                      className="btn-secondary h-10 min-h-touch px-3.5 text-xs transition-all active:scale-[0.98] sm:text-sm"
+                    >
+                      <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>View Handout</span>
+                      <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    </Link>
+                  ) : (
+                    <Link
+                      href={`/chart/${patient.id}`}
+                      prefetch={true}
+                      className="btn-primary h-10 min-h-touch px-3.5 text-xs transition-all active:scale-[0.98] sm:text-sm"
+                    >
+                      <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Launch Charting</span>
+                      <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    </Link>
+                  )}
                 </div>
               </article>
             );
@@ -614,18 +631,30 @@ export default function QueuePage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="btn-secondary border-brand/40 text-brand hover:bg-brand-soft"
+                  className={
+                    isReceptionist
+                      ? "btn-primary transition-all active:scale-[0.98]"
+                      : "btn-secondary border-brand/40 text-brand transition-all hover:bg-brand-soft active:scale-[0.98]"
+                  }
                 >
-                  {submitting ? "Saving..." : "Add to Queue"}
+                  {submitting ? (
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+                  ) : null}
+                  <span>{submitting ? "Saving..." : "Add to Queue"}</span>
                 </button>
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={(e) => void handleCreateWalkIn(e, true)}
-                  className="btn-primary"
-                >
-                  {submitting ? "Saving..." : "Start Charting →"}
-                </button>
+                {!isReceptionist ? (
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={(e) => void handleCreateWalkIn(e, true)}
+                    className="btn-primary transition-all active:scale-[0.98]"
+                  >
+                    {submitting ? (
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+                    ) : null}
+                    <span>{submitting ? "Saving..." : "Start Charting →"}</span>
+                  </button>
+                ) : null}
               </div>
             </form>
           </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ExternalLink, MessageSquare, PhoneOff, X } from "lucide-react";
+import { ExternalLink, Loader2, MessageSquare, PhoneOff, X } from "lucide-react";
 import type { FollowUpStatus, LanguageCode } from "@/lib/types";
 import {
   LANGUAGE_LABELS,
@@ -213,9 +213,13 @@ export function ReminderModal({
             type="button"
             onClick={handleLaunchWhatsApp}
             disabled={!waUrl || submitting}
-            className="btn-primary w-full sm:w-auto"
+            className="btn-primary w-full transition-all active:scale-[0.98] sm:w-auto"
           >
-            <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {submitting ? (
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+            ) : (
+              <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
             <span>{submitting ? "Updating..." : copy.openWhatsApp}</span>
           </button>
         </div>

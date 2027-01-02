@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RoleProvider } from "@/components/RoleProvider";
 import { TimerProvider } from "@/components/TimerProvider";
 import "./globals.css";
 
@@ -34,7 +35,9 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen antialiased">
-        <TimerProvider>{children}</TimerProvider>
+        <RoleProvider>
+          <TimerProvider>{children}</TimerProvider>
+        </RoleProvider>
       </body>
     </html>
   );

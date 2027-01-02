@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CheckCircle2,
+  Loader2,
   Lock,
   RefreshCw,
   RotateCcw,
@@ -13,6 +14,8 @@ import {
 import { AddProcedureModal } from "@/components/AddProcedureModal";
 import { AppShell } from "@/components/AppShell";
 import { QuoteTable } from "@/components/QuoteTable";
+import { ReadOnlyRoleBanner } from "@/components/ReadOnlyRoleBanner";
+import { useRole } from "@/components/RoleProvider";
 import { AllergyPill } from "@/components/StatusBadge";
 import { useChairsideTimer } from "@/components/TimerProvider";
 import { formatLkr, type QuoteLineItem } from "@/components/ToothPopover";
@@ -35,6 +38,7 @@ interface UndoState {
 export default function QuotePage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
+  const { isReceptionist } = useRole();
   const patientId = params?.id ?? "p_001";
 
   const [patient, setPatient] = useState<Patient | null>(null);
@@ -249,7 +253,7 @@ export default function QuotePage() {
   }, [items, clinicDiscount]);
 
   const handleApproveAndGenerate = async () => {
-    if (items.length === 0 || isApproving) return;
+    if (isReceptionist || items.length === 0 || isApproving) return;
 
     setIsApproving(true);
     setApproveError(null);
@@ -361,6 +365,9 @@ export default function QuotePage() {
           ) : null}
         </div>
 
+        {/* Receptionist read-only guard */}
+        {isReceptionist ? <ReadOnlyRoleBanner patientId={patientId} /> : null}
+
         {loading ? (
           <div className="rounded-xl border border-border bg-surface p-10 text-center text-sm text-ink-secondary">
             Loading treatment quote for {patientId}...
@@ -388,10 +395,12 @@ export default function QuotePage() {
             <QuoteTable
               items={items}
               fees={fees}
-              disabled={isApproving}
+              disabled={isReceptionist || isApproving}
               onUpdateItem={handleUpdateItem}
               onDeleteItem={handleDeleteItem}
-              onOpenAddModal={() => setIsAddModalOpen(true)}
+              onOpenAddModal={() => {
+                if (!isReceptionist) setIsAddModalOpen(true);
+              }}
             />
 
             {/* M4.4: Pay-Per-Visit Installment Split + Dark Summary Card */}
@@ -412,8 +421,9 @@ export default function QuotePage() {
                     role="switch"
                     aria-checked={installmentSplit}
                     aria-label="Toggle pay-per-visit installment split"
+                    disabled={isReceptionist || isApproving}
                     onClick={() => setInstallmentSplit((v) => !v)}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
                       installmentSplit ? "bg-brand" : "bg-border-strong"
                     }`}
                   >
@@ -504,7 +514,7 @@ export default function QuotePage() {
                       step={100}
                       placeholder="0"
                       title="Extra overall discount subtracted from the entire treatment plan total (LKR)"
-                      disabled={isApproving}
+                      disabled={isReceptionist || isApproving}
                       value={clinicDiscount === 0 ? "" : clinicDiscount}
                       onChange={(e) =>
                         setClinicDiscount(
@@ -553,7 +563,8 @@ export default function QuotePage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
               <Link
                 href={`/chart/${patientId}`}
-                className="inline-flex min-h-touch items-center gap-1.5 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-ink-secondary transition-colors hover:bg-muted-surface hover:text-ink-primary"
+                prefetch={true}
+                className="inline-flex min-h-touch items-center gap-1.5 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-ink-secondary transition-all hover:bg-muted-surface hover:text-ink-primary active:scale-[0.98]"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back to Voice Chart
@@ -561,11 +572,15 @@ export default function QuotePage() {
 
               <button
                 type="button"
-                disabled={items.length === 0 || isApproving}
+                disabled={isReceptionist || items.length === 0 || isApproving}
                 onClick={handleApproveAndGenerate}
-                className="inline-flex min-h-touch items-center gap-2 rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+                className="inline-flex min-h-touch items-center gap-2 rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-brand-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
               >
-                <CheckCircle2 className="h-4 w-4" />
+                {isApproving ? (
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                )}
                 {isApproving
                   ? "Locking Quote..."
                   : "Approve & Generate Patient Pass"}

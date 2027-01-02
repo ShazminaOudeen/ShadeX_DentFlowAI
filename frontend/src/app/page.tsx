@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   ArrowRight,
   ChevronDown,
@@ -12,6 +12,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { BrandMark, ToothMark } from "@/components/BrandMark";
+import { useRole } from "@/components/RoleProvider";
 import {
   CLINIC_CHAIRS,
   loadClinicSession,
@@ -20,25 +21,30 @@ import {
 import type { UserRole } from "@/lib/types";
 
 export default function LaunchPage() {
-  const router = useRouter();
+  const { activeRole, setActiveRole } = useRole();
   const [chairId, setChairId] = useState(CLINIC_CHAIRS[0].chairId);
-  const [role, setRole] = useState<UserRole>("dentist");
+  const [role, setRole] = useState<UserRole>(activeRole);
 
   useEffect(() => {
     const saved = loadClinicSession();
     setChairId(saved.chairId);
-    setRole(saved.role);
-  }, []);
+    setRole(activeRole);
+  }, [activeRole]);
 
-  const persistAndGo = (href: string) => {
+  const selectRole = (nextRole: UserRole) => {
+    setRole(nextRole);
+    setActiveRole(nextRole);
+  };
+
+  const persistSession = () => {
     const chair =
       CLINIC_CHAIRS.find((c) => c.chairId === chairId) ?? CLINIC_CHAIRS[0];
+    setActiveRole(role);
     saveClinicSession({
       clinicName: chair.clinicName,
       chairId: chair.chairId,
       role,
     });
-    router.push(href);
   };
 
   return (
@@ -144,7 +150,7 @@ export default function LaunchPage() {
                 type="button"
                 role="radio"
                 aria-checked={role === "dentist"}
-                onClick={() => setRole("dentist")}
+                onClick={() => selectRole("dentist")}
                 className={`inline-flex min-h-touch items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors ${
                   role === "dentist"
                     ? "bg-brand text-white"
@@ -158,7 +164,7 @@ export default function LaunchPage() {
                 type="button"
                 role="radio"
                 aria-checked={role === "receptionist"}
-                onClick={() => setRole("receptionist")}
+                onClick={() => selectRole("receptionist")}
                 className={`inline-flex min-h-touch items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors ${
                   role === "receptionist"
                     ? "bg-brand text-white"
@@ -176,24 +182,30 @@ export default function LaunchPage() {
             </p>
           </div>
 
-          {/* Primary CTAs */}
+          {/* Primary CTAs (prefetched <Link> for instant navigation) */}
           <div className="mt-6 space-y-2.5">
-            <button
-              type="button"
-              onClick={() => persistAndGo("/queue")}
-              className="btn-primary w-full"
+            <Link
+              href="/queue"
+              prefetch={true}
+              onClick={persistSession}
+              className="btn-primary w-full transition-all active:scale-[0.98]"
             >
               <span>Enter Clinic Workspace (1-Click Demo)</span>
               <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => persistAndGo("/chart/p_001")}
-              className="btn-secondary w-full border-brand/40 text-brand hover:bg-brand-soft"
+            </Link>
+            <Link
+              href={role === "receptionist" ? "/handout/p_001" : "/chart/p_001"}
+              prefetch={true}
+              onClick={persistSession}
+              className="btn-secondary w-full border-brand/40 text-brand transition-all hover:bg-brand-soft active:scale-[0.98]"
             >
               <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Jump Directly to Live Voice Chart Demo</span>
-            </button>
+              <span>
+                {role === "receptionist"
+                  ? "Jump to Patient Handout Demo"
+                  : "Jump Directly to Live Voice Chart Demo"}
+              </span>
+            </Link>
           </div>
 
           {/* Honest mock data notice (SparkX '26 Round 4 compliance) */}
