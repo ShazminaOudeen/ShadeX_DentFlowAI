@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+.env
+.env.*
+!.env.local.example
+.git
+.gitignore
+*.log
+.DS_Store
+coverage
+npm-debug.log*

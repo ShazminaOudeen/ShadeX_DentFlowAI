@@ -1,0 +1,19 @@
+DentFlow AI — SparkX '26 Round 4 Demo Video (<= 3 minutes)
+Team ShadeX | SLIIT
+
+Public Demo Video URL (no sign-in required):
+<REPLACE_WITH_PUBLIC_YOUTUBE_UNLISTED_OR_GOOGLE_DRIVE_ANYONE_WITH_LINK_URL>
+
+Recommended <= 3:00 Walkthrough Flow:
+1. 0:00-0:20  Screen 0 (/): Launch Clinic Session — select Chair 01, Dentist role, Enter Clinic Workspace
+2. 0:20-0:35  Screen 1 (/queue): Status filters, Quick Walk-In modal, switch to Kasun Perera (p_001)
+3. 0:35-1:15  Screen 2 (/chart/p_001): Play Sample Voice Note (EN/SI/TA .ogg), show live synced transcript + animated waveform + 2D chart & 3D Arch toggle + Low-Confidence Recovery Banner
+4. 1:15-1:45  Screen 3 (/quote/p_001): Tooth 16 breakdown popover, Visit 1/2/3 split bar, ADJ. (LKR) / Undo toast, Approve & Generate Patient Pass (show <=90s timer stop)
+5. 1:45-2:15  Screen 4 (/handout/p_001): EN / SI+EN / TA+EN switcher, PDPA consent checkbox, Copy WhatsApp Message / wa.me link, A4 PDF export
+6. 2:15-2:40  Screen 5 (/follow-up): KPI cards, status change dropdown, trilingual Reminder modal
+7. 2:40-2:55  Bonus: Receptionist role lock toggle + /fees schedule editor + /patients/p_001 visit history & Compare Visits
+
+Before submitting:
+- Confirm link opens cleanly in an Incognito window with no login prompt.
+- Confirm runtime is <= 3:00.
+- Do not move the `submission-4` release tag after Sun 3 Jan 2027, 23:59.

@@ -4,8 +4,8 @@
 ![SparkX 2026](https://img.shields.io/badge/SparkX-2026-6D28D9)
 ![Team](https://img.shields.io/badge/Team-ShadeX-0F172A)
 ![University](https://img.shields.io/badge/SLIIT-Undergraduate-1D4ED8)
-![Stage](https://img.shields.io/badge/Stage-Submission%203%20Complete-2E7D6B)
-![Next](https://img.shields.io/badge/Next-Submission%204%20Working%20Prototype-F59E0B)
+![Stage](https://img.shields.io/badge/Stage-Submission%204%20Working%20Prototype-2E7D6B)
+![Live](https://img.shields.io/badge/Live-Vercel%20HTTPS-000000?logo=vercel&logoColor=white)
 ![Domain](https://img.shields.io/badge/Domain-Dental%20HealthTech-0F766E)
 ![Market](https://img.shields.io/badge/Market-Sri%20Lanka%20(LKR)-8D153A)
 ![Languages](https://img.shields.io/badge/Patient%20Handouts-Sinhala%20%7C%20Tamil%20%7C%20English-4285F4)
@@ -28,7 +28,10 @@ Hands-free voice charting, transparent LKR visit-split quotes, and bilingual Wha
 | Round 2 Walkthrough Video & User Testing | [Google Drive](https://drive.google.com/drive/folders/1sNSnv9qjF-ngpaIoeic6OhosHC4-I9iV) | Backup demo video and testing evidence |
 | Round 3 Evidence (Surveys & Pilot LOIs) | [Google Drive](https://drive.google.com/drive/folders/1Z3Cs2e0ih-spbj47JrXDtHq6zwknKUdJ?usp=sharing) | Exported survey responses and Round 3 data |
 | Round 1 Evidence (Baseline Research) | [Google Drive](https://drive.google.com/drive/folders/1AXoBrVvfqnMrne0326Ag5mNX4gMSNxXk) | Baseline surveys and interviews |
-| Working Prototype (Submission 4) | _Coming in Submission 4_ | Live web app and API |
+| **Working Prototype — Live Web App (Submission 4)** | [dentflow-ai-sigma.vercel.app](https://dentflow-ai-sigma.vercel.app) | Hosted Next.js 14 frontend (Vercel Free Tier, HTTPS) |
+| **Backend API & Swagger Docs (Submission 4)** | [dentflow-ai-api.vercel.app/docs](https://dentflow-ai-api.vercel.app/docs) | Hosted FastAPI backend + `/health` endpoint |
+| **Demo Video (≤ 3 min)** | [docs/submission-4/demo-video.txt](docs/submission-4/demo-video.txt) | Public walkthrough video link (update before final tag) |
+| **Known Limitations** | [docs/submission-4/LIMITATIONS.md](docs/submission-4/LIMITATIONS.md) | Honest breakdown of mocks, scope limits & edge cases |
 
 ---
 
@@ -39,17 +42,17 @@ Hands-free voice charting, transparent LKR visit-split quotes, and bilingual Wha
 3. [Who We Built This For](#who-we-built-this-for)
 4. [Validation Evidence](#validation-evidence)
 5. [How It Works](#how-it-works)
-6. [Current Status: Done vs. Planned (Transparency Statement)](#current-status-done-vs-planned-transparency-statement)
+6. [Current Status: Functional vs. Simulated (Transparency Statement)](#current-status-functional-vs-simulated-transparency-statement)
 7. [Prototype Screens](#prototype-screens)
-8. [AI Components](#ai-components)
-9. [Planned Tech Stack](#planned-tech-stack)
-10. [Current Alternatives & Our Difference](#current-alternatives--our-difference)
-11. [Go-To-Market & Success Measures](#go-to-market--success-measures)
-12. [Costs, Pricing & Sustainability](#costs-pricing--sustainability)
-13. [Risks & Mitigations](#risks--mitigations)
-14. [Demo Walkthrough (Prototype)](#demo-walkthrough-prototype)
-15. [Competition Submissions](#competition-submissions)
-16. [Repository Structure](#repository-structure)
+8. [AI Components & Tech Stack](#ai-components--tech-stack)
+9. [Current Alternatives & Our Difference](#current-alternatives--our-difference)
+10. [Go-To-Market & Success Measures](#go-to-market--success-measures)
+11. [Costs, Pricing & Sustainability](#costs-pricing--sustainability)
+12. [Risks & Mitigations](#risks--mitigations)
+13. [Demo Walkthrough (Prototype)](#demo-walkthrough-prototype)
+14. [Competition Submissions](#competition-submissions)
+15. [Repository Structure](#repository-structure)
+16. [Run Locally (Zero API Keys Required)](#run-locally-zero-api-keys-required)
 17. [Known Limitations](#known-limitations)
 18. [Team & Credits](#team--credits)
 19. [References](#references)
@@ -179,9 +182,30 @@ Round 1 (baseline, 28 Nov - 1 Dec 2026) and Round 3 (fresh, 16-19 Dec 2026) data
 
 ---
 
-## Current Status: Done vs. Planned (Transparency Statement)
+## Current Status: Functional vs. Simulated (Transparency Statement)
 
-### Completed (Submissions 1-3)
+### Working Prototype (Submission 4) — Functional vs. Simulated
+
+| Component | Status | Details |
+|---|---|---|
+| Clinic Launch (`/`) & role switcher | **Functional (client-side RBAC)** | Passwordless Chair 01/02 selector + 1-click `Dentist \| Receptionist` pill (`RoleProvider` in `localStorage`) locking Chart/Quote/Fees tabs in Receptionist mode |
+| Clinic Queue (`/queue`) | **Functional** | Live status filters (`All`, `In Chair`, `Waiting`, `Completed`), search, allergy pills, status updates (`PATCH /api/v1/queue/{id}/status`), `+ Quick Walk-In` modal (`POST /api/v1/queue`) |
+| Voice capture & 9 bundled `.ogg` clips | **Functional** | Browser Web Speech API + text fallback + 9 real recorded `.ogg` sample voice notes (`EN`, `SI`, `TA` × 3 scenarios, ~173 KB) with word-by-word synced transcript & animated waveform |
+| Dental NLP → FDI parser (`/api/v1/voice/parse`) | **Functional** | Gemini Flash (`gemini-flash-lite-latest` primary) → Groq LLM → deterministic EN/SI/TA regex fallback; low-confidence banner (`< 0.75`) with re-speak / manual tap recovery |
+| Interactive 2D & 3D FDI Odontogram (`/chart/[id]`) | **Functional** | Default 2D 32-tooth FDI chart (`11–48`) + rotatable procedural Three.js `3D Arch` toggle with shared state, WebGL `ErrorBoundary`, and `XX% AI match` confidence pills |
+| LKR Quote & Visit Staging (`/quote/[id]`) | **Functional** | Tooth breakdown popover, editable fees, `ADJ. (LKR)` + clinic discount, Visit 1/2/3 split + progress bar, Undo delete toast, `+ Add Procedure`, locks quote & creates follow-up (`POST /api/v1/quotes`) |
+| Clinic Fee Schedule (`/fees`) | **Functional** | Dentist-editable table of 16 LKR procedures saved via `PUT /api/v1/fees` (reflected on next quote and parse; locked read-only in Receptionist mode) |
+| Patient Visit History (`/patients/[id]`) | **Functional** | Chronological consultation/quote timeline, historical handout links (`?quote=<id>`), and `Compare Visits` diff view showing added, removed, and fee-changed procedures |
+| Bilingual Patient Handout & A4 PDF (`/handout/[id]`) | **Functional** | Strict read-only pass, `EN` / `SI+EN` / `TA+EN` switcher (`Noto Sans Sinhala` & `Noto Sans Tamil`), client-side A4 PDF export (`html2canvas` + `jsPDF`), `@media print`, PDPA consent checkbox, `Copy WhatsApp Message`, and real `https://wa.me/{phone}?text=...` sharing |
+| Follow-Up Tracker (`/follow-up`) | **Functional** | Dynamic KPI cards (active plans, avg time saved vs. 120s baseline excl. idle `>300s` runs, LKR pipeline), filters, search, status updates (`PATCH /api/v1/follow-ups/{id}`), and trilingual reminder modal (`wa.me`) |
+| Database & zero-key resilience | **Functional** | Pooled Supabase PostgreSQL (`eu-west-1`, 6 tables, RLS ON) with short TTL cache (invalidated on writes) and automatic seeded in-memory fallback when env vars are missing |
+| Automated 24-hr WhatsApp reminder toggle | **Simulated (UI only)** | Checkbox on `/handout/[id]` previews the planned scheduled reminder; no paid WhatsApp Business API or background cron sender in MVP |
+| Handout footer QR box | **Simulated (UI only)** | Visual clinic-card placeholder; not wired to a dynamic short-URL service yet |
+| Demo patient data & auth | **Mock / passwordless** | 8 anonymised seed patients (default *Kasun Perera*, `p_001`) and 16 procedures; no login server or real patient PHI |
+
+See [docs/submission-4/LIMITATIONS.md](docs/submission-4/LIMITATIONS.md) for full details and honest edge cases.
+
+### Completed Research & Design Milestones (Submissions 1-3)
 
 | Component | Status | Details |
 |---|---|---|
@@ -190,28 +214,6 @@ Round 1 (baseline, 28 Nov - 1 Dec 2026) and Round 3 (fresh, 16-19 Dec 2026) data
 | Prototype usability testing | ✅ Done | 2 real patients, 6 comprehension tasks, 2 design iterations made |
 | Round 3 demand validation | ✅ Done | 23 patients, 3 dentists, 2 pilot LOIs |
 | Market sizing, pricing, GTM, KPIs, cost model | ✅ Done | See Submission 3 document |
-
-### Planned for Submission 4 (Working Prototype)
-
-| Component | Planned Approach |
-|---|---|
-| Voice capture | Browser microphone (Web Speech or Whisper API) plus preloaded Sri Lankan dental sample audio and a text-input alternative so reviewers can test without a mic |
-| Dental NLP → FDI mapping | Speech-to-text followed by LLM-based structured JSON extraction (tooth, surface, condition, procedure) |
-| Interactive 32-tooth odontogram | Live chart with manual verification and editing |
-| Configurable LKR fee & quote engine | Per-clinic fee schedule, Visit 1/2/3 staging, instalment toggle |
-| Patient pass | Client-side A4 PDF plus formatted click-to-WhatsApp share link, in Sinhala / Tamil / English |
-| Clinic queue, patient history, follow-up tracker | Searchable records with Advised / Scheduled / Completed statuses |
-
-### Module M5 Status — Screen 4 (`/handout/[id]`): Functional vs. Simulated
-
-| Capability | Status | Details |
-|---|---|---|
-| Read-only patient handout & live API wiring | **Functional** | Fetches patient (`GET /api/v1/queue/{id}`) and clinic fees (`GET /api/v1/fees`) with offline `seed.py` fallback and styled not-found recovery; zero edit/delete controls |
-| Trilingual switcher (`EN` / `SI+EN` / `TA+EN`) | **Functional** | Defaults to `patient.preferred_lang`; instantly updates UI labels, plain-language clinical codes (`RCT`, `CBU`, `CRN`, `SCL`, etc.), Visit 1/2/3 roadmap, and aftercare via `frontend/src/lib/i18n.ts` |
-| A4 PDF download & print stylesheet | **Functional** | Client-side `html2canvas` (`scale: 2`) + `jsPDF` awaited after `document.fonts.ready` (`Noto Sans Sinhala` & `Noto Sans Tamil`), real filename/byte-size confirmation modal, and `@media print` A4 layout |
-| PDPA consent & WhatsApp share (`wa.me`) | **Functional** | Unchecked-by-default PDPA consent checkbox gates WhatsApp sharing; opens mobile preview overlay and `https://wa.me/{phone}?text=...` (`noopener`) in the selected language |
-| Locked quote & findings payload | **Simulated (until M4 merge)** | Encapsulated behind `getHandoutData(id)` using `seed.py` clinical data (`p_001`: Tooth 16 `RCT` + `CBU` + `CRN`, Tooth 37 `SCL`, LKR 53,000) and optional M4 client snapshot |
-| 24-hr automated WhatsApp reminder toggle & QR box | **Simulated (UI only)** | Reminder checkbox is UI-only (no paid WhatsApp Business API in MVP); footer QR is a visual clinic-card placeholder |
 
 ### Deliberately Out of Scope
 
@@ -250,33 +252,29 @@ Both patients correctly identified the 3-visit roadmap, total (LKR 52,500) and V
 
 ---
 
-## AI Components
+## AI Components & Tech Stack
 
-**Planned for the working prototype (Submission 4):**
+**Implemented in the working prototype (Submission 4):**
 
-- **Speech-to-Text:** browser Web Speech API or Whisper/cloud STT for dentist dictation, including Sri Lankan accents and operatory noise.
-- **Dental-Domain Extraction:** a lightweight LLM prompt that turns transcripts into structured JSON (FDI tooth, surface, condition, procedure). Every result passes through a **mandatory dentist confirmation step**.
-- **Confidence Handling:** low-confidence parses trigger the recovery banner so the dentist is never stuck.
-- **Multilingual Patient Summaries:** generated bilingual handouts and aftercare text in Sinhala, Tamil, and English.
+- **Speech-to-Text:** browser Web Speech API, optional Groq Whisper (`whisper-large-v3-turbo`) for uploaded audio clips, plus 9 bundled `.ogg` sample voice notes (`EN`/`SI`/`TA`) and text-input fallback.
+- **Dental-Domain Extraction:** Google AI Studio Gemini Flash (`gemini-flash-lite-latest` primary) → Groq LLM fallback → deterministic EN/SI/TA regex parser, outputting strict validated JSON (FDI tooth `11–48`, surface, condition, procedure, LKR fee, visit stage, confidence). Every finding passes through **mandatory dentist review and confirmation**.
+- **Confidence Guardrail:** parses with `confidence < 0.75` or unmapped teeth trigger the yellow recovery banner (`Re-speak` / `Manual Tooth Tap`).
+- **Multilingual Patient Summaries:** deterministic trilingual templates (`EN`, `SI+EN`, `TA+EN`) via `i18n.ts` and `followupI18n.ts` with `Noto Sans Sinhala` / `Noto Sans Tamil` web fonts.
 
 **AI is assistive only.** It never diagnoses; the dentist reviews and approves every finding and quote.
 
-**AI-assisted development disclosure:** all primary surveys, dentist outreach, prototype testing, analysis, and strategic decisions were conducted directly by Team ShadeX. Google Gemini and Figma/Stitch layout assistants were used to improve grammar and clarity, draft initial component layouts, generate Mermaid flowchart syntax, help format documents, and assist with Round 4 TypeScript/Next.js UI implementation (including Module M5 trilingual `i18n.ts` copy scaffolding and `html2canvas` + `jsPDF` client-side export wiring), with all clinical codes, LKR seed math, and requirements verified by Team ShadeX. All figures were checked against the exported Google Form CSV responses.
+**AI-assisted development disclosure:** all primary surveys, dentist outreach, prototype testing, analysis, and strategic decisions were conducted directly by Team ShadeX. AI coding and writing assistants (including Google Gemini and Figma/Stitch layout tools) were used to improve grammar and clarity, generate Mermaid/diagram drafts, assist with Round 4 TypeScript/Next.js/FastAPI implementation (including trilingual UI copy scaffolding, procedural Three.js tooth geometry, client-side PDF export wiring, and documentation formatting), and debug build/API issues. All clinical codes, LKR calculations, test suites, and Round 3 survey figures were reviewed and verified by Team ShadeX.
 
----
+### Tech Stack (Submission 4 — 100% Free Tier)
 
-## Planned Tech Stack
-
-> To be finalised in Submission 4. Items below reflect the approach documented in our submissions.
-
-| Layer | Planned Technology | Purpose |
+| Layer | Technology | Hosting / Notes |
 |---|---|---|
-| Delivery | Zero-hardware, browser-based web app | Runs on existing 1-4 chair clinic laptops |
-| Speech | Web Speech API / Whisper (cloud STT) | Hands-free dictation |
-| Language Model | Lightweight LLM JSON extraction | Dental NLP → FDI findings |
-| Database & Auth | Managed encrypted PostgreSQL | Clinic records, fee schedules, role-based access |
-| Patient Output | Client-side A4 PDF + click-to-WhatsApp links | No paid WhatsApp Business API in MVP |
-| Design | Figma | Prototype and design system (done) |
+| Frontend | Next.js 14 (App Router), TypeScript, Tailwind CSS, Three.js (`@react-three/fiber` + `drei`), `lucide-react` | Vercel Free Tier (`dentflow-ai-sigma.vercel.app`) |
+| Backend API | Python 3.12, FastAPI, Pydantic v2, `httpx` (pooled keep-alive + short TTL cache) | Vercel Free Tier (`dentflow-ai-api.vercel.app`) |
+| Database | Supabase PostgreSQL (`eu-west-1`, 6 tables, RLS ON) + automatic in-memory fallback | Free tier (`LKR 0`) |
+| Voice & NLP | Web Speech API, bundled `.ogg` audio, Gemini Flash, Groq Whisper/LLM, regex fallback | Optional keys; works offline with zero keys |
+| Patient Output | `html2canvas` + `jsPDF` A4 PDF, `@media print`, `https://wa.me` links | Client-side, no paid WhatsApp Business API |
+| Containers | `docker-compose.yml` + `backend/Dockerfile` + `frontend/Dockerfile` | Optional one-command local review |
 
 ---
 
@@ -367,7 +365,7 @@ Direct flow links for each stage are in the [Submission 2 document](docs/submiss
 | Submission 1 | Problem & Solution Proposal | `submission_1` | ✅ Submitted |
 | Submission 2 | UI/UX Design & Interactive Prototype | `submission-2` | ✅ Submitted (11 Dec 2026) |
 | Submission 3 | Audience & Market Validation | `submission-3` | ✅ Submitted (20 Dec 2026) |
-| Submission 4 | Working Prototype | `submission_4` | 🚧 In progress |
+| Submission 4 | Working Prototype | `submission-4` | ✅ Ready for release |
 
 ---
 
@@ -376,34 +374,61 @@ Direct flow links for each stage are in the [Submission 2 document](docs/submiss
 ```text
 ShadeX_DentFlowAI/
 ├── README.md
+├── TASK.md
+├── docker-compose.yml           # One-command local startup (backend :8000 + frontend :3000)
 ├── .gitignore
 ├── .env.example                 # Safe template of all env vars (no real keys)
-├── backend/                     # Python FastAPI (Render Free Tier)
-│   ├── main.py                  # Entry point, CORS, /health
+├── backend/                     # Python 3.12 FastAPI (Vercel Free Tier)
+│   ├── Dockerfile               # Python 3.12-slim image (Compose overrides port to 8000)
+│   ├── main.py                  # Entry point, CORS, /health, all 6 v1 routers
 │   ├── requirements.txt
 │   ├── .env.example             # Optional SUPABASE_URL/KEY, GROQ_API_KEY, GEMINI_API_KEY
+│   ├── tests/                   # Unit & API tests (test_voice_parser.py)
 │   └── app/
-│       ├── api/v1/              # M1/M2: queue, fees, voice, quotes, followups
-│       ├── core/                # config, db (Supabase + memory fallback), seed
-│       └── services/            # voice_parser (Whisper/LLM + regex fallback)
+│       ├── api/v1/              # queue, fees, voice, quotes, followups, patients
+│       ├── core/                # config, db (pooled Supabase + TTL cache + memory fallback), schemas, seed
+│       └── services/            # voice_parser (Gemini -> Groq -> regex) + sample_clips.json
 ├── frontend/                    # Next.js 14 + TypeScript + Tailwind (Vercel Free Tier)
+│   ├── Dockerfile               # Multi-stage Node 20 Alpine build
 │   ├── .env.local.example       # NEXT_PUBLIC_API_URL=http://localhost:8000
+│   ├── public/samples/          # 9 bundled .ogg voice notes (EN/SI/TA × 3, ~173 KB)
 │   └── src/
-│       ├── app/                 # /, /queue, /chart/[id], /quote/[id], /handout/[id], /follow-up
-│       ├── components/          # Odontogram32, VoiceCapture, QuoteTable, PdfHandout, Modals
-│       └── lib/                 # types.ts (shared contract), api.ts, i18n.ts, sampleAudio.ts
+│       ├── app/                 # /, /queue, /chart/[id], /quote/[id], /handout/[id], /follow-up, /fees, /patients/[id]
+│       ├── components/          # Odontogram32, Odontogram3D, VoiceCapture, QuoteTable, PdfHandout, AppShell
+│       └── lib/                 # types.ts, api.ts, i18n.ts, followupI18n.ts, handout.ts, pdf.ts, clinicState.ts
 └── docs/
     ├── submission_1/            SparkX26submission_1_TeamShadeX.pdf
     ├── submission-2/            SparkX26_S2_TeamShadeX.pdf
     ├── submission-3/            TeamShadeX_submission3.pdf + evidence/
-    └── submission-4/            Round 4 report & demo links (in progress)
+    └── submission-4/            LIMITATIONS.md + demo-video.txt
 ```
 
 ---
 
-## Local Setup (For Team ShadeX & Reviewers)
+## Run Locally (Zero API Keys Required)
 
-### 1. Backend (FastAPI — runs offline with zero API keys)
+Both options below work **out of the box with no `.env` files and no API keys** — the backend automatically starts with 8 seeded demo patients, 16 LKR procedures, and the deterministic EN/SI/TA regex parser.
+
+### Prerequisites
+- **Option 1 (Docker):** Docker Desktop (with Docker Compose v2)
+- **Option 2 (Standard Local Run):** **Node.js 20+** and **Python 3.12+**
+
+### Option 1: One-Command Docker (Recommended if Docker is installed)
+```bash
+git clone https://github.com/ShazminaOudeen/ShadeX_DentFlowAI.git
+cd ShadeX_DentFlowAI
+docker compose up --build
+```
+- Frontend: `http://localhost:3000`
+- Backend health: `http://localhost:8000/health` → `{"status":"ok","db_mode":"memory"}`
+- Swagger API docs: `http://localhost:8000/docs`
+- Stop containers: `docker compose down`
+
+> Optional: export `SUPABASE_URL`, `SUPABASE_KEY`, `GEMINI_API_KEY`, or `GROQ_API_KEY` in your shell before running `docker compose up` to enable cloud persistence and LLM parsing.
+
+### Option 2: Standard Local Run (No Docker Required)
+
+**Terminal 1 — Backend (FastAPI):**
 ```bash
 cd backend
 python -m venv .venv
@@ -414,7 +439,7 @@ uvicorn main:app --reload
 - Health check: `http://localhost:8000/health` → `{"status":"ok","db_mode":"memory"}`
 - Swagger docs: `http://localhost:8000/docs`
 
-### 2. Frontend (Next.js 14)
+**Terminal 2 — Frontend (Next.js 14):**
 ```bash
 cd frontend
 cp .env.local.example .env.local
@@ -423,26 +448,33 @@ npm run dev
 ```
 - Open `http://localhost:3000`
 
-### 3. Team Branch Workflow
+### Optional Environment Variables
+Copy `backend/.env.example` → `backend/.env` and `frontend/.env.local.example` → `frontend/.env.local`. **Never commit `.env` or `.env.local`.**
+- Leaving `SUPABASE_URL` / `SUPABASE_KEY` empty runs the seeded in-memory store.
+- Leaving `GEMINI_API_KEY` / `GROQ_API_KEY` empty runs the deterministic EN/SI/TA regex fallback parser.
+
+### Team Branch Workflow
 Create a branch for your assigned track — never push unfinished work directly to `main`:
 - **Track A (M1 + M2 — Backend & AI):** `feat/track-a-backend`
 - **Track B (M3 — Screens 0–2C & FDI Chart):** `feat/track-b-core-ui`
 - **Track C (M4 + M5 — Quotes, PDF & WhatsApp):** `feat/track-c-quotes-pdf`
 - **Track D (M6 — Follow-Up, i18n, Timer & QA):** `feat/track-d-followup-qa`
 
-*(Release tag for Submission 4 will be `submission_4`.)*
+*(Release tag for Submission 4: **`submission-4`**.)*
 
 ---
 
 ## Known Limitations
 
-- **Prototype stage:** Submissions 1-3 describe and validate the concept and interface. The working software arrives in Submission 4.
-- **Small samples:** Round 3 used convenience samples (23 patients, 3 dentists). Results show real pain and early interest, not national statistical proof.
-- **Stated vs. actual behaviour:** survey opt-in and clinic-preference answers are not live clinic switching or confirmed payment.
-- **Dentist verification required:** all AI-generated clinical observations must be reviewed and confirmed by the dentist. DentFlow AI does not diagnose.
-- **Fee schedule only:** the MVP uses a configurable fee schedule, not live clinic billing integrations.
-- **No external integrations:** insurance, pharmacy, dental ERP, and paid WhatsApp Business API are out of the initial scope.
-- **Voice accuracy risk:** accuracy with Sri Lankan accents and clinic noise is unvalidated until the pilot measures it (target ≥ 85%).
+See the full honest breakdown in [docs/submission-4/LIMITATIONS.md](docs/submission-4/LIMITATIONS.md). Key highlights:
+
+- **Mock/demo records & passwordless role toggle:** 8 anonymised seed patients and a client-side `Dentist | Receptionist` switcher for easy judge evaluation (no login server or real patient PHI).
+- **Simulated WhatsApp automation & QR placeholder:** The 24-hr reminder checkbox is UI-only and the footer QR is a placeholder; sharing uses real click-to-WhatsApp (`https://wa.me/...`) links.
+- **Browser Web Speech variability:** Sinhala/Tamil live dictation works best in Chrome/Edge; 9 bundled `.ogg` voice notes and typed transcripts provide a deterministic fallback.
+- **Draft SI/TA clinician review pending:** Trilingual strings and A4 PDF rendering work, with final native dentist sign-off tracked in `TASK.md` (`M6.4`).
+- **Idle timer exclusion:** Consultation runs `> 300s` (left-open tabs) are excluded from the Follow-Up `avg_charting_seconds` KPI.
+- **Small validation samples:** Round 3 used convenience samples (23 patients, 3 dentists); stated opt-in is not guaranteed payment.
+- **Out of scope:** X-ray/CBCT AI diagnosis, paid WhatsApp Business API, insurance/pharmacy/ERP integrations, and custom hardware.
 
 ---
 
