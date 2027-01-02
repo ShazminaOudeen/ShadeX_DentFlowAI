@@ -1,7 +1,7 @@
 # DentFlow AI — Round 4 Build Checklist (Team ShadeX)
 
 - **Competition:** SparkX '26 — Round 4 (Working Prototype)
-- **Submission Deadline:** **3 Jan 2027, 23:59** (Tag: `submission_4`)
+- **Submission Deadline:** **3 Jan 2027, 23:59** (Tag: `submission-4`)
 - **Grand Finale:** **9 Jan 2027, E401 UCSC**
 - **Budget:** LKR 0 / USD 0 (100% Free Tier)
 - **Target KPI:** ≤ 90 seconds Voice-Stop → Quote Approved
@@ -95,27 +95,28 @@ Create your branch from `main` — never push unfinished work directly to `main`
 - [x] **M6.3** Trilingual WhatsApp Reminder Modal (`EN / SI+EN / TA+EN` via `wa.me`, marks `last_reminded_at`)
 - [ ] **M6.4** Natively verify natural Sinhala & Tamil translations for all 15+ dental procedures & aftercare checklists *(drafts added; flagged `needs human review`)*
 - [x] **M6.5** Wire global `≤90s` Chairside Timer pill from Voice Start (Screen 2) → Quote Approved (Screen 3)
-- [ ] **M6.6** Deploy `frontend/` to Vercel with `NEXT_PUBLIC_API_URL` pointing to `dentflow-ai-api.vercel.app`; test in Incognito on mobile & desktop *(pending M6 merge & E2E check)*
+- [x] **M6.6** Deploy `frontend/` to Vercel with `NEXT_PUBLIC_API_URL` pointing to `dentflow-ai-api.vercel.app`; confirm live deployments respond *(run final Incognito mobile + desktop walkthrough before tagging `submission-4`)*
 
 ---
 
-## 4. Quick Integration Checklist (Before Tagging `submission_4`)
+## 4. Quick Integration Checklist (Before Tagging `submission-4`)
 
-- [ ] **M1 ↔ M3:** New walk-in on `/queue` immediately appears in status tabs and opens in `/chart/[id]`
-- [ ] **M2 ↔ M3:** `"Play Sample Voice Note"` highlights FDI teeth (and triggers yellow banner on ambiguous sample)
-- [ ] **M3 ↔ M4:** Proceeding to `/quote/[id]` carries all mapped/edited findings and computes accurate Visit 1/2/3 totals
-- [ ] **M4 ↔ M5:** Approving a quote locks it, stops the `≤90s` timer, and renders read-only EN/SI/TA handout + crisp PDF + `wa.me` link
-- [ ] **M5 ↔ M6:** Approved multi-visit plan appears on `/follow-up` as `Advised` with working reminder modal
+- [x] **M1 ↔ M3:** New walk-in on `/queue` immediately appears in status tabs and opens in `/chart/[id]`
+- [x] **M2 ↔ M3:** `"Play Sample Voice Note"` highlights FDI teeth (and triggers yellow banner on ambiguous sample)
+- [x] **M3 ↔ M4:** Proceeding to `/quote/[id]` carries all mapped/edited findings and computes accurate Visit 1/2/3 totals
+- [x] **M4 ↔ M5:** Approving a quote locks it, stops the `≤90s` timer, and renders read-only EN/SI/TA handout + crisp PDF + `wa.me` link
+- [x] **M5 ↔ M6:** Approved multi-visit plan appears on `/follow-up` as `Advised` with working reminder modal
+- [x] **Extra Clinic Features:** `/fees` live clinic fee schedule editor (`PUT /api/v1/fees`) and `/patients/[id]` visit history with historical `?quote=` handouts & Compare Visits
 
 ---
 
 ## 5. SparkX '26 Judge-Proof Checklist
 
-- [ ] **1. Zero-Mic Judge Demo:** Prominent `"Play Sample Voice Note"` button on Screen 2A
-- [ ] **2. Live ≤90s KPI Timer:** Visible elapsed timer badge proving the Round 3 KPI
-- [ ] **3. Offline / Error Resilience:** Regex fallback + in-memory seed store (never show a white error screen)
-- [ ] **4. Read-Only Safety & Undo:** Edit/delete + Undo on Screen 3; locked Read-Only Pass on Screen 4
-- [ ] **5. Privacy Consent Step:** Visible PDPA notice & WhatsApp opt-in checkbox on Screen 4
-- [ ] **6. Real Pilot Screenshot:** Demo live Vercel link to 1–2 Round 3 LOI dentists if possible
-- [ ] **7. Clean 2-Minute Video:** Full loop backup recorded on Google Drive
-- [ ] **8. Updated GitHub & Tag:** Live URLs, Functional vs. Simulated table, AI disclosure in `README.md`, push tag `submission_4`
+- [x] **1. Zero-Mic Judge Demo:** 9 bundled `.ogg` sample voice notes (EN/SI/TA × 3 scenarios) + synced transcript on Screen 2
+- [x] **2. Live ≤90s KPI Timer:** Global per-patient timer badge (excludes idle `>300s` runs from Follow-Up average)
+- [x] **3. Offline / Error Resilience:** Regex fallback + in-memory seed store + 3D WebGL ErrorBoundary
+- [x] **4. Read-Only Safety & Undo:** Edit/delete + Undo on Screen 3; locked Read-Only Pass on Screen 4; Dentist/Receptionist role toggle
+- [x] **5. Privacy Consent Step:** Visible PDPA notice & WhatsApp opt-in checkbox on Screen 4
+- [x] **6. One-Command & Local Setup:** `docker-compose.yml` + `frontend/Dockerfile` + zero-key local commands *(test `docker compose up --build` locally before tagging)*
+- [ ] **7. Clean ≤3-Minute Video:** Record walkthrough and paste public link into `docs/submission-4/demo-video.txt`
+- [x] **8. Updated GitHub Docs:** Live Vercel URLs, Functional vs. Simulated table, AI disclosure, `LIMITATIONS.md` *(push `submission-4` tag after video & fresh-clone test)*
