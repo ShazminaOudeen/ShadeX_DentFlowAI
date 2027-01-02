@@ -117,6 +117,6 @@ Create your branch from `main` — never push unfinished work directly to `main`
 - [x] **3. Offline / Error Resilience:** Regex fallback + in-memory seed store + 3D WebGL ErrorBoundary
 - [x] **4. Read-Only Safety & Undo:** Edit/delete + Undo on Screen 3; locked Read-Only Pass on Screen 4; Dentist/Receptionist role toggle
 - [x] **5. Privacy Consent Step:** Visible PDPA notice & WhatsApp opt-in checkbox on Screen 4
-- [x] **6. One-Command & Local Setup:** `docker-compose.yml` + `frontend/Dockerfile` + zero-key local commands *(test `docker compose up --build` locally before tagging)*
+- [x] **6. One-Command & Local Setup:** `docker-compose.yml` + `frontend/Dockerfile` + zero-key local commands *(verified locally via `docker compose up`: backend healthy on `:8000`, frontend live on `:3000`)*
 - [ ] **7. Clean ≤3-Minute Video:** Record walkthrough and paste public link into `docs/submission-4/demo-video.txt`
 - [x] **8. Updated GitHub Docs:** Live Vercel URLs, Functional vs. Simulated table, AI disclosure, `LIMITATIONS.md` *(push `submission-4` tag after video & fresh-clone test)*
